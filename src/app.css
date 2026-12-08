@@ -429,3 +429,167 @@ label {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- found-car reveal (Find the vehicle) ----------
+   0–700ms car drives in (ease-out), wheels spin; 700ms suspension settle;
+   750ms headlights flash; 850ms "Policy found" stamp; 950ms+ details rise. */
+@layer components {
+  .car-card {
+    overflow: hidden;
+    animation: car-card-in 400ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  .car-stage {
+    position: relative;
+    height: 150px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #f4f4f6 0%, #ebebef 100%);
+  }
+  .car-road {
+    position: absolute;
+    right: 0;
+    bottom: 22px;
+    left: 0;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 18px, transparent 18px 34px);
+    animation: car-road 700ms cubic-bezier(0.15, 0.6, 0.3, 1) both;
+  }
+  .car-art {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    width: 220px;
+    margin-left: -110px;
+    overflow: visible;
+    animation: car-drive 700ms cubic-bezier(0.15, 0.6, 0.3, 1) both;
+  }
+  .car-body {
+    transform-box: view-box;
+    transform-origin: 120px 84px;
+    animation: car-settle 360ms 680ms ease-out both;
+  }
+  .car-wheel {
+    animation: car-wheel 700ms cubic-bezier(0.15, 0.6, 0.3, 1) both;
+  }
+  .car-light {
+    animation: car-light 600ms 760ms ease-out both;
+  }
+  .car-beam {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: car-beam 600ms 760ms ease-out both;
+  }
+  .car-shadow {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: car-shadow 360ms 680ms ease-out both;
+  }
+  .car-stamp {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px 4px 6px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.06);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    animation: car-stamp 450ms 850ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  .car-stamp-tick {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: #fff;
+  }
+  .car-stamp-tick svg {
+    width: 12px;
+    height: 12px;
+  }
+  .car-stamp-ok .car-stamp-tick {
+    background: var(--textStatusSuccess);
+  }
+  .car-stamp-warn .car-stamp-tick {
+    background: var(--textStatusWarning, #c77700);
+  }
+  .car-details > * {
+    animation: car-rise 450ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  .car-details > :nth-child(1) { animation-delay: 950ms; }
+  .car-details > :nth-child(2) { animation-delay: 1030ms; }
+  .car-details > :nth-child(3) { animation-delay: 1100ms; }
+}
+
+@keyframes car-card-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes car-drive {
+  from { transform: translateX(-340px); }
+  to { transform: translateX(0); }
+}
+@keyframes car-road {
+  from { background-position: 340px 0; }
+  to { background-position: 0 0; }
+}
+@keyframes car-wheel {
+  from { transform: rotate(-900deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes car-settle {
+  0% { transform: rotate(0deg) translateY(0); }
+  35% { transform: rotate(1.6deg) translateY(1px); }
+  70% { transform: rotate(-0.6deg) translateY(0); }
+  100% { transform: none; }
+}
+@keyframes car-shadow {
+  35% { transform: scaleX(0.97); }
+  100% { transform: none; }
+}
+@keyframes car-light {
+  0%, 100% { fill: #ffe9a8; }
+  25%, 60% { fill: #fff6cf; filter: drop-shadow(0 0 4px #ffd75e); }
+}
+@keyframes car-beam {
+  0% { opacity: 0; transform: scaleX(0.4); }
+  30% { opacity: 0.8; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1.1); }
+}
+@keyframes car-stamp {
+  from { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes car-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .car-card,
+  .car-road,
+  .car-art,
+  .car-body,
+  .car-wheel,
+  .car-light,
+  .car-shadow,
+  .car-details > * {
+    animation: car-fade 200ms ease-out both !important;
+  }
+  .car-beam {
+    animation: none !important;
+  }
+  .car-stamp {
+    animation: car-fade 200ms 150ms ease-out both !important;
+  }
+}
+@keyframes car-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

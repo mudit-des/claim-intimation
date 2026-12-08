@@ -648,10 +648,9 @@ function makeActions(update: (fn: (s: State) => void) => void) {
         const noClaims = from === "tr_phone" && claimsFor(s, D(s, "mobile")).length === 0;
         if (canContinue(s) && !noClaims) {
           const t = structuredClone(s);
-          const wasCar = t.screen === "car";
           next[t.screen]?.(t);
-          if (wasCar && t.screen === "car" && isFound(t)) next.car!(t);
-          if (t.screen !== from) return void Object.assign(s, t);
+          // On the car step, finding the car counts: it stays so the reveal plays.
+          if (t.screen !== from || (from === "car" && isFound(t))) return void Object.assign(s, t);
         }
         // 2. Fill with sample answers and stay on this step.
         const keep = s.scn;
