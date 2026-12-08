@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Typography } from "@acko/typography";
 import { Chip } from "@acko/chip";
 import { DemoProvider, useDemo } from "./store";
 import { JourneyScreen, urlFor } from "./Journey";
-import { ControlBar, LogicPanel, OwnerPanel } from "./Guide";
+import { ControlBar, LogicPanel, OwnerPanel, TrackStates } from "./Guide";
 import { Phone, ReporterOnly } from "./ui";
 
 const LOGO = "https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/ACKO%20logo%20horizontal%20Light%20BG.svg";
@@ -57,6 +57,26 @@ function Stage() {
 /** Reporter-only version: just the phone, driven by hand. */
 /** Reporter-only version: a plain responsive web page, no phone frame.
     The homepage is full width like acko.com; flow screens sit in a column. */
+/** Reporter-only view: the track-a-claim state pills, under the prototype strip. */
+function ProtoStates() {
+  const { st } = useDemo();
+  const ref = useRef<HTMLDivElement>(null);
+  // Keep the selected pills in view in the swipeable rows on phones.
+  useEffect(() => {
+    ref.current?.querySelectorAll(".acko-chip-selected").forEach((el) => {
+      const row = el.parentElement!;
+      const e = el as HTMLElement;
+      row.scrollTo({ left: e.offsetLeft - row.offsetLeft - 16, behavior: "smooth" });
+    });
+  });
+  if (st.j !== "tr") return null;
+  return (
+    <div className="proto-states" ref={ref}>
+      <TrackStates />
+    </div>
+  );
+}
+
 function ReporterWeb() {
   const { st } = useDemo();
   useEffect(() => {
@@ -104,6 +124,7 @@ export default function App() {
                 Full demo
               </button>
             </div>
+            <ProtoStates />
             <ReporterWeb />
           </>
         ) : (

@@ -834,7 +834,6 @@ function Done() {
 
 /* ---------------- track a claim ---------------- */
 function TrackPhone() {
-  const reporterOnly = useContext(ReporterOnly);
   return (
     <FlowScreen title="Track your claim" sub="Enter the mobile number you used when you raised or followed the claim. We will send a code." cta="Send code">
       <FieldCard>
@@ -843,9 +842,6 @@ function TrackPhone() {
       <Typography textStyle="label-md-regular" color="secondary">
         Policyholders can log in to see their claims in full.
       </Typography>
-      {reporterOnly && (
-        <DemoHint>Try 9886077001 (family, can act), 9811122233 (family, view only), 9900055443 (friend, draft) or 9448099001 (garage).</DemoHint>
-      )}
     </FlowScreen>
   );
 }

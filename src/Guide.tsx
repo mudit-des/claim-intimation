@@ -87,7 +87,7 @@ export function ControlBar() {
 }
 
 /** Pills to jump between the track-a-claim states. */
-function TrackStates() {
+export function TrackStates() {
   const { st, act } = useDemo();
   const onResult = st.j === "tr" && (st.screen === "tr_claim" || st.screen === "tr_list");
   const c = st.screen === "tr_claim" ? curClaim(st) : undefined;
