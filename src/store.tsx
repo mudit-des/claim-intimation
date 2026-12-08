@@ -60,23 +60,23 @@ export const LOC_TYPE: Record<string, string> = { home: "Home/Office", site: "Ac
 /** Step 5 screens that show the sub-progress bar, in order. */
 /** How far Step 5 goes for this reporter:
     full    - the policyholder, Myself or A relative: garage, slot, review
-    survey  - A friend or neighbour, or Other: up to the damage survey
+    docs    - A friend or neighbour, or Other: up to the documents (no survey screen)
     details - a garage: up to the accident details */
-export const flowDepth = (s: State): "full" | "survey" | "details" => {
+export const flowDepth = (s: State): "full" | "docs" | "details" => {
   if (s.j === "ph") return "full";
   if (s.j !== "ob") return "details";
   const rel = D(s, "rel");
   if (!rel) return "full"; // the owner, from their registered number
   const top = topOf(rel);
-  return top === "self" || top === "relative" ? "full" : "survey";
+  return top === "self" || top === "relative" ? "full" : "docs";
 };
 const stopsEarly = (s: State) => flowDepth(s) === "details";
 const FULL_SEQ: ScreenId[] = ["describe", "details", "loc_search", "loc_map", "loc_addr", "docs", "survey", "g_top", "slot", "review"];
-const SURVEY_SEQ: ScreenId[] = ["describe", "details", "loc_search", "loc_map", "loc_addr", "docs", "survey"];
+const DOCS_SEQ: ScreenId[] = ["describe", "details", "loc_search", "loc_map", "loc_addr", "docs"];
 /** How far through the claim details (Step 5) this screen is, 0 to 1. */
 export const fnolProgress = (s: State) => {
   const depth = flowDepth(s);
-  const seq: ScreenId[] = depth === "full" ? FULL_SEQ : depth === "survey" ? SURVEY_SEQ : ["describe", "details"];
+  const seq: ScreenId[] = depth === "full" ? FULL_SEQ : depth === "docs" ? DOCS_SEQ : ["describe", "details"];
   const key = s.screen === "g_more" || s.screen === "g_list" ? "g_top" : s.screen;
   const i = seq.indexOf(key);
   return i >= 0 ? (i + 1) / (seq.length + 1) : 1;
@@ -603,13 +603,13 @@ const next: Partial<Record<ScreenId, (s: State) => void>> = {
   },
   docs: (s) => {
     T(s, "Documents", "RC and DL uploaded", "ok");
+    // A friend, neighbour or Other stops here; the owner schedules the survey and picks the garage.
+    if (flowDepth(s) === "docs") return fileClaim(s);
     go(s, "survey");
   },
   /** Continue opens the pickup offer when the car is with the reporter; otherwise the claim is filed. */
   survey: (s) => {
     T(s, "Damage survey", "At the survey address");
-    // A friend, neighbour or Other stops here; the owner books the slot and garage.
-    if (flowDepth(s) === "survey") return fileClaim(s);
     if (!offersPickup(s)) return toSlot(s);
     if (!s.pickSheet) return void (s.pickSheet = true);
     s.pickSheet = false;

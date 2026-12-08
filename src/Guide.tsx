@@ -44,9 +44,9 @@ const WHY: Partial<Record<State["screen"], string>> = {
     "The survey needs an exact place. People search by building or society name, or use GPS, as in the app.",
   loc_map: "A map pin confirms the place before the address is written down, so the surveyor goes to the right spot.",
   loc_addr: "House and road details plus the kind of place help the surveyor find the car. Directions are optional.",
-  docs: "The RC and the driver's licence are the two documents every motor claim needs. Asking now avoids a call later.",
+  docs: "The RC and the driver's licence are the two documents every motor claim needs. Asking now avoids a call later. A friend, neighbour or Other stops here: the claim is filed and the owner schedules the survey and picks the garage.",
   survey:
-    "The damage survey is mandatory for the review. When the car is with the reporter, a free pick-up to the garage is offered after the survey. A friend, neighbour or Other stops here: the claim is filed and the owner books the slot and garage.",
+    "The damage survey is mandatory for the review. When the car is with the reporter, a free pick-up to the garage is offered after the survey.",
   g_top: "One top-rated network garage is recommended first, with its benefits, parts suppliers and a review, so most people choose in one tap.",
   g_more: "If the first pick does not suit, two more garages that meet the same quality bar are offered before the full list.",
   g_list: "The full list of network garages near the survey address, searchable, for people who want a specific garage.",
