@@ -45,6 +45,13 @@
     @apply shrink-0 font-medium whitespace-nowrap underline underline-offset-2;
     cursor: pointer;
   }
+  .web-signin {
+    display: flex;
+    min-height: calc(100dvh - 36px);
+  }
+  .web-signin > * {
+    flex: 1;
+  }
   .web-flow {
     min-height: calc(100dvh - 36px);
     background: var(--surfacePageSecondary);

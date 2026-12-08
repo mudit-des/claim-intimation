@@ -144,9 +144,7 @@ export const ok: Partial<Record<ScreenId, (s: State) => boolean>> = {
   ob_rel: (s) => !!D(s, "rel") && D(s, "name").trim().length > 1,
   g_gst: (s) => idRx[(D(s, "idType") || "gst") as IdType].test(D(s, "gst")),
   contacts: (s) =>
-    !!D(s, "contactSel") &&
-    (D(s, "contactSel") !== "new" ||
-      (D(s, "cname").trim().length > 1 && mobOk(D(s, "cmobile")) && emailOk(D(s, "cemail")))),
+    !!D(s, "contactSel") && (D(s, "contactSel") !== "new" || (D(s, "cname").trim().length > 1 && mobOk(D(s, "cmobile")) && emailOk(D(s, "cemail")))),
   gnew: (s) =>
     ["gname", "addr", "city"].every((k) => D(s, k).trim().length > 1) &&
     /^\d{6}$/.test(D(s, "pin")) &&
@@ -197,7 +195,10 @@ function finish(s: State, kind: Kind) {
         ["Incident", inc],
         ["Vehicle", `${veh}. ${car}.`],
         ["Garage", D(s, "gsel")],
-        ["Insured alert", s.fyi ? "Notice only on app, SMS, WhatsApp, email. Can review or deny. The claim proceeds without a response." : "None, reporter is the insured"],
+        [
+          "Insured alert",
+          s.fyi ? "Notice only on app, SMS, WhatsApp, email. Can review or deny. The claim proceeds without a response." : "None, reporter is the insured",
+        ],
         ...(s.j === "ph" ? ([["Channel", "Logged in as the policyholder (existing FNOL)"]] as [string, string][]) : []),
       ],
     };
@@ -592,7 +593,7 @@ function makeActions(update: (fn: (s: State) => void) => void) {
         s.d.top = "relative";
         s.relSheet = false;
       }),
-    newCaptcha: () => update((s) => (s.cap = newCaptcha(), undefined)),
+    newCaptcha: () => update((s) => ((s.cap = newCaptcha()), undefined)),
     trackThis: () =>
       update((s) => {
         s.d.trsel = D(s, "ref");
@@ -636,22 +637,36 @@ function makeActions(update: (fn: (s: State) => void) => void) {
         next[s.screen]?.(s);
         if (wasCar && s.screen === "car" && isFound(s)) next.car!(s);
       }),
-    /** Skip: fill this step with sample answers and continue. Keeps anything
-        the reporter already chose on the relationship and policy screens. */
+    /** Skip: always move to the next step. Uses what the person entered when
+        it gets them through; otherwise fills sample answers and continues. */
     skip: () =>
       update((s) => {
         if (!canSkip(s)) return;
+        const from = s.screen;
+        const advance = (x: State) => {
+          const wasCar = x.screen === "car";
+          next[x.screen]?.(x);
+          if (wasCar && x.screen === "car" && isFound(x)) next.car!(x);
+        };
+        // 1. Their own answers, tried on a copy so a dead end changes nothing.
+        const noClaims = from === "tr_phone" && claimsFor(s, D(s, "mobile")).length === 0;
+        if (canContinue(s) && !noClaims) {
+          const t = structuredClone(s);
+          advance(t);
+          if (t.screen !== from) return void Object.assign(s, t);
+        }
+        // 2. Sample answers.
         const keep = s.scn;
         if (SC[s.scn].j !== s.j) s.scn = SAMPLE_FOR[s.j!];
-        if (s.screen === "gnew" && !SC[s.scn].gname) s.scn = "G2";
-        const choseRel = s.screen === "ob_rel" && !!D(s, "rel") && D(s, "name").trim().length > 1;
-        if (!choseRel && !(s.screen === "ph_home" && D(s, "phcar"))) fill[s.screen]?.(s);
-        if (s.screen === "entry" && !mobOk(D(s, "lmobile"))) s.d.lmobile = SC.P1.mobile;
-        if (canContinue(s)) {
-          const wasCar = s.screen === "car";
-          next[s.screen]?.(s);
-          if (wasCar && s.screen === "car" && isFound(s)) next.car!(s);
+        if (from === "gnew" && !SC[s.scn].gname) s.scn = "G2";
+        s.err = null;
+        fill[from]?.(s);
+        if (from === "entry" && !mobOk(D(s, "lmobile"))) s.d.lmobile = SC.P1.mobile;
+        if (from === "tr_list" && !D(s, "trsel")) {
+          s.d.mobile = SC.T1.mobile;
+          fill.tr_list!(s);
         }
+        if (canContinue(s)) advance(s);
         s.scn = keep;
       }),
     ins: (fn: (I: Ins, s: State) => void) =>

@@ -815,3 +815,209 @@
     bottom: calc(18 * var(--p));
   }
 }
+
+/* ---------- log in (acko.com/authn/v1/signin, measured at 375 and 1440) ---------- */
+.signin {
+  container-type: inline-size;
+  min-height: 100%;
+  background: #fff;
+  color: rgb(4, 2, 34);
+}
+.signin-grid {
+  display: flex;
+  min-height: inherit;
+}
+.signin-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.signin-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 40px 20px 24px;
+}
+.signin-logo {
+  width: 128px;
+  height: 31px;
+}
+.signin-title {
+  margin: 44px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.signin .signin-field {
+  position: relative;
+  display: block;
+  margin-top: 32px;
+}
+.signin-cc {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  transform: translateY(-50%);
+  font-size: 16px;
+  line-height: 22px;
+  pointer-events: none;
+}
+.signin .signin-field input {
+  width: 100%;
+  height: 46px;
+  padding: 12px 16px 12px 56px;
+  border: 1px solid rgb(224, 224, 232);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+.signin .signin-field input::placeholder {
+  color: rgb(148, 147, 163);
+}
+.signin .signin-field input:focus {
+  border-color: rgb(4, 2, 34);
+}
+.signin-routes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 40px;
+  outline: none;
+  scroll-margin-top: 16px;
+}
+.signin-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 20px 16px;
+  background: #fff;
+}
+.signin .signin-btn {
+  width: 100%;
+  height: 48px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(15, 164, 87);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease-out, transform 0.1s ease-out;
+}
+.signin .signin-btn:hover:not(:disabled) {
+  background: rgb(12, 140, 74);
+}
+.signin .signin-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.signin .signin-btn:disabled {
+  background: rgb(180, 224, 200);
+  cursor: not-allowed;
+}
+.signin .signin-btn:focus-visible,
+.signin-alt button:focus-visible,
+.signin .signin-field input:focus-visible {
+  outline: 2px solid rgb(27, 115, 232);
+  outline-offset: 2px;
+}
+.signin-alt {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+.signin .signin-alt button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(27, 115, 232);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.signin-side {
+  display: none;
+}
+@container (min-width: 900px) {
+  .signin-main,
+  .signin-side {
+    flex: 1 1 50%;
+  }
+  .signin-main {
+    align-items: center;
+    padding: 140px 48px 48px;
+  }
+  .signin-body {
+    display: contents;
+  }
+  .signin-main > *,
+  .signin-body > * {
+    width: 100%;
+    max-width: 410px;
+  }
+  .signin-logo {
+    order: 1;
+    width: 128px;
+  }
+  .signin-title {
+    order: 2;
+    margin-top: 52px;
+    font-size: 22px;
+  }
+  .signin .signin-field {
+    order: 3;
+  }
+  .signin-foot {
+    order: 4;
+    position: static;
+    padding: 24px 0 0;
+  }
+  .signin-routes {
+    order: 5;
+    margin-top: 48px;
+  }
+  .signin-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 189px 48px 48px;
+    background: linear-gradient(rgb(239, 233, 251) 0%, rgba(239, 233, 251, 0) 100%);
+    text-align: center;
+  }
+  .signin-side > img {
+    width: 208px;
+    height: 226px;
+  }
+  .signin-side-title {
+    margin: 32px 0 0;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 32px;
+  }
+  .signin-side-sub {
+    margin: 72px 0 0;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .signin-side ul {
+    display: flex;
+    gap: 40px;
+    margin: 32px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .signin-side li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    line-height: 22px;
+  }
+}

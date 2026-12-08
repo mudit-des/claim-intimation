@@ -68,6 +68,12 @@ function ReporterWeb() {
         <JourneyScreen />
       </main>
     );
+  if (st.screen === "entry")
+    return (
+      <main className="web-signin">
+        <JourneyScreen />
+      </main>
+    );
   return (
     <main className="web-flow">
       <div className="web-flow-col" key={st.screen}>

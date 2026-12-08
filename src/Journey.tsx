@@ -36,23 +36,8 @@ import {
 } from "@acko/icons";
 import { ChoiceCard, DemoHint, FieldCard, FlowScreen, Icon, KV, NextSteps, ReporterOnly, Timeline } from "./ui";
 import { D, canContinue, claimsAll, claimsFor, claimsOnCar, curClaim, curIns, isFound, policiesFor, useDemo, viewOf, type State } from "./store";
-import {
-  FAMILY,
-  POLICIES,
-  REASONS,
-  REL,
-  ROLE,
-  fmtCar,
-  idHint,
-  idPh,
-  idRx,
-  maskMobile,
-  reportedBy,
-  roleNote,
-  type IdType,
-} from "./data";
+import { FAMILY, POLICIES, REASONS, REL, ROLE, fmtCar, idHint, idPh, idRx, maskMobile, reportedBy, roleNote, type IdType } from "./data";
 
-const LOGO = "https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/ACKO%20logo%20horizontal%20Light%20BG.svg";
 const digits = (v: string) => v.replace(/\D/g, "");
 const upper = (v: string) => v.toUpperCase();
 
@@ -77,9 +62,7 @@ function Field({
 }
 
 function MobileField({ k = "mobile", label = "Mobile number" }: { k?: string; label?: string }) {
-  return (
-    <Field k={k} label={label} inputType="phone" maxLength={10} fmt={digits} placeholder="10-digit mobile number" />
-  );
+  return <Field k={k} label={label} inputType="phone" maxLength={10} fmt={digits} placeholder="10-digit mobile number" />;
 }
 
 /* ---------------- claims entry ---------------- */
@@ -104,43 +87,106 @@ function RouteCard({ icon, title, desc, onTap }: { icon: React.ReactNode; title:
   );
 }
 
+const BRAND_LOGO = "https://acko-brand.ackoassets.com/brand/vector-svg/gradient/gradient-horizontal.svg";
+const SIGNIN_ART =
+  "https://central-auth-frontend-uat.ackoassets.com/next_assets/d4ddcbae5eb5859329d96d7bb697b14204b36acf/_next/static/media/desktop-infographic.6d455c1b.svg";
+const SIGNIN_PERKS = [
+  {
+    t: "File a claim",
+    src: "https://central-auth-frontend-prod.ackoassets.com/next_assets/408b39d78ed71bbaa0aaaad94c8385cbf8dc7ed8/_next/static/media/claim.e38a74ea.svg",
+  },
+  {
+    t: "Manage your policy",
+    src: "https://central-auth-frontend-prod.ackoassets.com/next_assets/408b39d78ed71bbaa0aaaad94c8385cbf8dc7ed8/_next/static/media/edit-pencil.18210a83.svg",
+  },
+  {
+    t: "View policy docs",
+    src: "https://central-auth-frontend-prod.ackoassets.com/next_assets/408b39d78ed71bbaa0aaaad94c8385cbf8dc7ed8/_next/static/media/docs.9f42e1b6.svg",
+  },
+];
+
+/** Log in, modelled on acko.com/authn/v1/signin, plus the routes for people
+    who are not the policyholder. */
 function Entry() {
   const { st, act } = useDemo();
+  const disabled = !canContinue(st);
+  const routes = useRef<HTMLDivElement>(null);
   return (
-    <FlowScreen header={false}>
-      <div className="flex flex-col gap-8 pt-8">
-        <img src={LOGO} alt="ACKO" width={86} height={24} className="mb-16 h-24 w-auto self-start" />
-        <Typography textStyle="heading-lg" as="h1">
-          Claims
-        </Typography>
-        <Typography textStyle="body-md-regular" color="secondary">
-          File a new claim or check on one you already raised.
-        </Typography>
+    <div className="signin">
+      <div className="signin-grid">
+        <form
+          className="signin-main"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!disabled) act.cta();
+          }}
+        >
+          <div className="signin-body">
+            <img src={BRAND_LOGO} alt="ACKO" width={128} height={31} className="signin-logo" />
+            <h1 className="signin-title">Log in with your phone number</h1>
+            <label className="signin-field">
+              <span className="sr-only">Phone number</span>
+              <span className="signin-cc" aria-hidden="true">
+                +91
+              </span>
+              <input
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                maxLength={10}
+                placeholder="Enter phone number"
+                value={D(st, "lmobile")}
+                onChange={(e) => act.set("lmobile", digits(e.target.value))}
+              />
+            </label>
+            <div className="signin-routes" ref={routes} tabIndex={-1}>
+              <Typography textStyle="label-lg-semibold" as="h2">
+                Not the policyholder?
+              </Typography>
+              <RouteCard
+                icon={<Profile aria-hidden="true" />}
+                title="File a claim for someone else"
+                desc="Family, a friend or anyone with the car"
+                onTap={() => act.journey("ob")}
+              />
+              <RouteCard icon={<Garage aria-hidden="true" />} title="Report as a garage" desc="Report a customer's car" onTap={() => act.journey("g")} />
+              <RouteCard icon={<Tracking aria-hidden="true" />} title="Track a claim" desc="Claims you raised or follow" onTap={() => act.journey("tr")} />
+            </div>
+          </div>
+          <div className="signin-foot">
+            <button type="submit" className="signin-btn" disabled={disabled}>
+              Log in
+            </button>
+            <p className="signin-alt">
+              Can’t access?{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  routes.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  routes.current?.focus({ preventScroll: true });
+                }}
+              >
+                Try another way
+              </button>
+            </p>
+          </div>
+        </form>
+        <aside className="signin-side" aria-label="What you can do in your account">
+          <img src={SIGNIN_ART} alt="" width={208} height={226} />
+          <p className="signin-side-title">Take control of your ACKO policy</p>
+          <p className="signin-side-sub">Inside your account you can:</p>
+          <ul>
+            {SIGNIN_PERKS.map((p) => (
+              <li key={p.t}>
+                <img src={p.src} alt="" width={32} height={32} />
+                {p.t}
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
-      <FieldCard>
-        <div className="flex flex-col gap-4">
-          <Typography textStyle="label-lg-semibold" as="h2">
-            Your own policy
-          </Typography>
-          <Typography textStyle="label-md-regular" color="secondary">
-            Log in with the number on your policy.
-          </Typography>
-        </div>
-        <MobileField k="lmobile" />
-        <DemoHint>Try 9845012345 (Rohan, active policy) or 9900011122 (Priya, policy ended). Any other number has no policy.</DemoHint>
-        <Button type="submit" fullWidth disabled={!canContinue(st)}>
-          Log in
-        </Button>
-      </FieldCard>
-      <div className="flex flex-col gap-12">
-        <Typography textStyle="label-lg-semibold" as="h2">
-          Not the policyholder?
-        </Typography>
-        <RouteCard icon={<Profile aria-hidden="true" />} title="File a claim for someone else" desc="Family, a friend or anyone with the car" onTap={() => act.journey("ob")} />
-        <RouteCard icon={<Garage aria-hidden="true" />} title="Report as a garage" desc="Report a customer's car" onTap={() => act.journey("g")} />
-        <RouteCard icon={<Tracking aria-hidden="true" />} title="Track a claim" desc="Claims you raised or follow" onTap={() => act.journey("tr")} />
-      </div>
-    </FlowScreen>
+    </div>
   );
 }
 
@@ -182,7 +228,12 @@ function PhHome() {
       <FlowScreen title="No policy on this number" sub={`We could not find an ACKO car policy for ${maskMobile(D(st, "lmobile"))}.`}>
         <Alert variant="info">You do not need a policy to file for someone else's car, report as a garage or track a claim you raised.</Alert>
         <div className="flex flex-col gap-12">
-          <RouteCard icon={<Profile aria-hidden="true" />} title="File a claim for someone else" desc="Family, a friend or anyone with the car" onTap={() => act.journey("ob")} />
+          <RouteCard
+            icon={<Profile aria-hidden="true" />}
+            title="File a claim for someone else"
+            desc="Family, a friend or anyone with the car"
+            onTap={() => act.journey("ob")}
+          />
           <RouteCard icon={<Garage aria-hidden="true" />} title="Report as a garage" desc="Report a customer's car" onTap={() => act.journey("g")} />
           <RouteCard icon={<Tracking aria-hidden="true" />} title="Track a claim" desc="Claims you raised or follow" onTap={() => act.journey("tr")} />
         </div>
@@ -357,7 +408,12 @@ function CarScreen() {
               </Badge>
             </div>
             <Separator />
-            <KV rows={[["Insured", p.mask], ["Policy", r === "found" ? `Active until ${p.until}` : `Ended on ${p.until}`]]} />
+            <KV
+              rows={[
+                ["Insured", p.mask],
+                ["Policy", r === "found" ? `Active until ${p.until}` : `Ended on ${p.until}`],
+              ]}
+            />
           </div>
         </Card>
       )}
@@ -376,7 +432,13 @@ function Relationship() {
   return (
     <FlowScreen title="How are you connected to the owner?" sub="We use this to reach the owner and keep everyone updated." cta="Continue">
       <div className="flex flex-col gap-12" role="radiogroup" aria-label="Your relationship to the owner">
-        <ChoiceCard icon={<Profile aria-hidden="true" />} title="Myself" desc="I own the car, using a different number" selected={top === "self"} onSelect={() => act.pickTop("self")} />
+        <ChoiceCard
+          icon={<Profile aria-hidden="true" />}
+          title="Myself"
+          desc="I own the car, using a different number"
+          selected={top === "self"}
+          onSelect={() => act.pickTop("self")}
+        />
         <ChoiceCard
           icon={<Family aria-hidden="true" />}
           title="A relative"
@@ -390,7 +452,13 @@ function Relationship() {
           }
         />
         <ChoiceCard icon={<Hand aria-hidden="true" />} title="A friend or neighbour" selected={top === "friend"} onSelect={() => act.pickTop("friend")} />
-        <ChoiceCard icon={<AddUser aria-hidden="true" />} title="Other" desc="Anyone not listed above" selected={top === "other"} onSelect={() => act.pickTop("other")} />
+        <ChoiceCard
+          icon={<AddUser aria-hidden="true" />}
+          title="Other"
+          desc="Anyone not listed above"
+          selected={top === "other"}
+          onSelect={() => act.pickTop("other")}
+        />
       </div>
       {top === "self" && (
         <Alert variant="info" layout="inline">
@@ -541,7 +609,11 @@ function Inputs() {
   const g = st.j === "g";
   const C = st.treat === "C";
   return (
-    <FlowScreen title="Check the accident details" sub="These are the same questions as the app, filled in with sample answers for this prototype." cta="Submit">
+    <FlowScreen
+      title="Check the accident details"
+      sub="These are the same questions as the app, filled in with sample answers for this prototype."
+      cta="Submit"
+    >
       <Card variant="primary">
         <div className="flex flex-col gap-20 p-20">
           <div className="flex items-center justify-between">
@@ -595,7 +667,9 @@ function FallbackBlock() {
   if (I.result === "denied")
     return (
       <Alert variant="error">
-        {I.via === "call" ? "Acko could not verify this claim on the call. It is closed and the insured is informed." : "The insured denied this claim. It is closed."}
+        {I.via === "call"
+          ? "Acko could not verify this claim on the call. It is closed and the insured is informed."
+          : "The insured denied this claim. It is closed."}
       </Alert>
     );
   if (I.result === "confirmed")
@@ -893,7 +967,16 @@ export function urlFor(st: State) {
     tr_list: "acko.com/track-claim",
     tr_claim: "acko.com/track-claim",
   };
-  return map[st.screen] ?? (st.j === "ph" ? "acko.com/myaccount/claims" : st.j === "g" ? "acko.com/claims/garage" : st.j === "ob" ? "acko.com/claims/file-for-someone-else" : "acko.com");
+  return (
+    map[st.screen] ??
+    (st.j === "ph"
+      ? "acko.com/myaccount/claims"
+      : st.j === "g"
+        ? "acko.com/claims/garage"
+        : st.j === "ob"
+          ? "acko.com/claims/file-for-someone-else"
+          : "acko.com")
+  );
 }
 
 export function JourneyScreen() {
