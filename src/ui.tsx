@@ -214,7 +214,7 @@ export function Timeline({ items }: { items: [string, string, StepState][] }) {
           <div className="flex flex-col gap-2">
             <Typography textStyle="label-lg-medium" color={s === "todo" ? "secondary" : "primary"}>
               {a}
-              {s === "now" && <span className="tl-now">In progress</span>}
+              {s === "now" && <span className="tl-now-pill">In progress</span>}
             </Typography>
             <Typography textStyle="label-md-regular" color="secondary">
               {b}

@@ -301,7 +301,7 @@
     border-color: var(--borderBrandDefault);
     box-shadow: 0 0 0 4px var(--surfaceBrandSubtle);
   }
-  .tl-now {
+  .tl-now-pill {
     @apply ml-8 inline-block px-8;
     border-radius: var(--radiusFull);
     background: var(--surfaceBrandSubtle);
