@@ -5,8 +5,8 @@ import { Typography } from "@acko/typography";
 import { Button } from "@acko/button";
 import { Card } from "@acko/card";
 import { Progress } from "@acko/progress";
-import { ArrowLeft, Headphone, Lock, Tick } from "@acko/icons";
-import { useDemo, canContinue, canSkip, stepOf } from "./store";
+import { ArrowLeft, ChevronRight, Headphone, Lock, Tick } from "@acko/icons";
+import { useDemo, canContinue, canSkip, stepOf, fnolProgress } from "./store";
 import type { StepState } from "./data";
 
 /** True in the reporter-only version, where nothing sits beside the phone. */
@@ -121,7 +121,59 @@ export function ScreenTitle({ title, sub }: { title: string; sub?: ReactNode }) 
   );
 }
 
-/** Standard flow screen: header, title, content, sticky primary CTA. */
+/** Header in the app's FNOL style: chevron back, outlined Help, optional thin progress bar. */
+export function FnolHeader({ progress = false, help = true, back = true }: { progress?: boolean; help?: boolean; back?: boolean }) {
+  const { st, act } = useDemo();
+  const step = stepOf(st);
+  // Progress within the claim details (Step 5), as the app shows it.
+  const sub = fnolProgress(st);
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex items-center justify-between">
+        {back ? (
+          <button type="button" className="fnol-back" aria-label="Back" onClick={act.back}>
+            <Icon>
+              <ChevronRight aria-hidden="true" />
+            </Icon>
+          </button>
+        ) : (
+          <span />
+        )}
+        <div className="flex items-center gap-12">
+          {canSkip(st) && (
+            <Button variant="link" size="sm" onClick={act.skip}>
+              Next
+            </Button>
+          )}
+          {help && (
+            <button type="button" className="fnol-help">
+              <Icon size={16}>
+                <Headphone aria-hidden="true" />
+              </Icon>
+              Help
+            </button>
+          )}
+        </div>
+      </div>
+      {progress && step && (
+        <div
+          className="fnol-progress"
+          role="progressbar"
+          aria-valuenow={Math.round(sub * 100)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`Step ${step.n} of ${step.total}, ${Math.round(sub * 100)}% done`}
+        >
+          <span style={{ width: `${sub * 100}%` }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Standard flow screen: header, title, content, sticky primary CTA.
+    `fnol` switches to the app's claim-journey look (glow header, two-tone
+    title, green CTA) used on Step 5. */
 export function FlowScreen({
   title,
   sub,
@@ -130,39 +182,45 @@ export function FlowScreen({
   children,
   header = true,
   footer,
+  below,
+  fnol,
 }: {
-  title?: string;
+  title?: ReactNode;
   sub?: ReactNode;
   cta?: string;
   ctaDisabled?: boolean;
   children?: ReactNode;
   header?: boolean;
   footer?: ReactNode;
+  /** Shown under the primary button, e.g. a secondary link. */
+  below?: ReactNode;
+  fnol?: { progress?: boolean; help?: boolean; back?: boolean };
 }) {
   const { st, act } = useDemo();
   const disabled = ctaDisabled ?? !canContinue(st);
   return (
     <form
-      className="flex min-h-full flex-col"
+      className={`flex min-h-full flex-col ${fnol ? "fnol-screen" : ""}`}
       onSubmit={(e) => {
         e.preventDefault();
         if (!disabled) act.cta();
       }}
       noValidate
     >
-      <div className="flex flex-1 flex-col gap-24 px-16 pt-12 pb-24">
-        {header && <FlowHeader />}
-        {title && <ScreenTitle title={title} sub={sub} />}
+      <div className={`flex flex-1 flex-col gap-24 px-16 pt-12 pb-24 ${fnol ? "fnol-body" : ""}`}>
+        {header && (fnol ? <FnolHeader {...fnol} /> : <FlowHeader />)}
+        {title && (fnol ? <h1 className="fnol-title">{title}</h1> : <ScreenTitle title={title as string} sub={sub} />)}
         {children}
       </div>
       {(cta || footer) && (
-        <div className="cta-bar flex flex-col gap-12 px-16 pt-12">
+        <div className={`cta-bar flex flex-col gap-12 px-16 pt-12 ${fnol ? "fnol-cta" : ""}`}>
           {footer}
           {cta && (
             <Button type="submit" fullWidth size="lg" disabled={disabled}>
               {cta}
             </Button>
           )}
+          {below && <div className="flex justify-center">{below}</div>}
         </div>
       )}
     </form>

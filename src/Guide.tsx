@@ -13,7 +13,7 @@ import { TextInput } from "@acko/text-input";
 import { Textarea } from "@acko/textarea";
 import { Accordion, AccordionItem } from "@acko/accordion";
 import { ArrowRight, Messages, Notification, Refresh } from "@acko/icons";
-import { D, curClaim, curIns, stepOf, useDemo, type State } from "./store";
+import { D, END_SCREENS, curClaim, curIns, stepOf, useDemo, type State } from "./store";
 import { GSEL, REASONS, SC, SCENARIO_GROUPS, TRACK_OUTCOMES, TRACK_STATES, fmtCar, type Ins, type Kind, type Tone } from "./data";
 import { Icon, KV } from "./ui";
 
@@ -34,7 +34,27 @@ const WHY: Partial<Record<State["screen"], string>> = {
   contacts: "The garage matches our records, so we offer its known contacts. A new contact can be added for this claim.",
   gnew: "An unknown ID is not a dead end. A short form captures the garage so the report can go ahead, and the garage is reviewed afterwards.",
   inputs:
-    "The same loss and location questions as the app, reused rather than redesigned. Only deemed verified and validated reporters pick the garage; for anyone else the owner picks it.",
+    "Step 5 reuses the app's claim journey. The loss type comes first, as in the app, so the questions that follow fit what happened.",
+  how: "Sets expectations before any details are asked for: the four stages of a claim and what the person will be asked to do. Get started shows the NCB notice before the claim is reported.",
+  describe:
+    "One free-text answer instead of a long form. The chips light up as the text covers incident, damage, time and driver, so people write enough for the claim to be reviewed.",
+  details:
+    "The app's follow-up questions, asked as quick two-way choices. A death or serious injury is flagged for the claims team. Towing is offered when the car is not safe to drive. For a garage the claim is filed here and the owner adds the rest.",
+  loc_search:
+    "The survey needs an exact place. People search by building or society name, or use GPS, as in the app.",
+  loc_map: "A map pin confirms the place before the address is written down, so the surveyor goes to the right spot.",
+  loc_addr: "House and road details plus the kind of place help the surveyor find the car. Directions are optional.",
+  docs: "The RC and the driver's licence are the two documents every motor claim needs. Asking now avoids a call later.",
+  survey:
+    "The damage survey is mandatory for the review. When the car is with the reporter, a free pick-up to the garage is offered after the survey. A friend, neighbour or Other stops here: the claim is filed and the owner books the slot and garage.",
+  g_top: "One top-rated network garage is recommended first, with its benefits, parts suppliers and a review, so most people choose in one tap.",
+  g_more: "If the first pick does not suit, two more garages that meet the same quality bar are offered before the full list.",
+  g_list: "The full list of network garages near the survey address, searchable, for people who want a specific garage.",
+  slot: "The survey slot is booked up front. The garage address carries a warning not to drop the car before the survey.",
+  review: "Everything entered in Step 5 on one page, each section editable, before the claim is reported.",
+  processing: "The claim is being registered. The person is asked not to leave the page.",
+  reported: "The app's end state: the survey slot, what happens next and what to know. Only the policyholder, Myself and A relative reach this.",
+  garage_pick: "Points to Acko's network garages before the claim is filed. A report-only claim skips this, since the owner chooses the garage.",
   tr_phone: "Tracking works without logging in. Any claim this number raised, or follows as proxy or observer, is listed after a code.",
   tr_list: "Every claim linked to this number, labelled by role.",
   tr_claim: "A proxy can manage the claim, an observer can follow it, and a reporter of a draft or report sees progress only.",
@@ -61,7 +81,7 @@ export function ControlBar() {
   const { st, act } = useDemo();
   const options = SCENARIO_GROUPS.flatMap(([g, keys]) => keys.map((k) => ({ value: k, label: `${g}: ${SC[k].l}` })));
   const step = stepOf(st);
-  const finished = st.screen === "done" || st.screen === "tr_claim";
+  const finished = END_SCREENS.includes(st.screen);
   const notStarted = st.screen === "home" || (st.screen === "entry" && SC[st.scn].j !== "ph") || st.j !== SC[st.scn].j;
   return (
     <Card variant="primary">
@@ -621,7 +641,7 @@ export function LogicPanel() {
         </Section>
         <Section title="About this step">
           <Typography textStyle="body-sm-regular" color="secondary">
-            {st.screen === "done" && st.kind ? whyDone[st.kind] : WHY[st.screen]}
+            {(st.screen === "done" || st.screen === "reported") && st.kind ? whyDone[st.kind] : WHY[st.screen]}
           </Typography>
         </Section>
         <Section title="Decision trace" aside={st.trace.length ? <Badge color="grey">{String(st.trace.length)}</Badge> : undefined}>

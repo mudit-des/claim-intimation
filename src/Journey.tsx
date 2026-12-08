@@ -2,6 +2,39 @@
    link and track a claim. One component per screen. */
 import { useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import { AckoHome } from "./AckoHome";
+import lossAccident from "./assets/fnol/loss-accident.svg";
+import lossNonAccident from "./assets/fnol/loss-nonaccident.svg";
+import lossTheft from "./assets/fnol/loss-theft.svg";
+import lossVandalism from "./assets/fnol/loss-vandalism.svg";
+import stageReport from "./assets/fnol/stage-report.svg";
+import stageReview from "./assets/fnol/stage-review.svg";
+import stageRepair from "./assets/fnol/stage-repair.svg";
+import stageSettle from "./assets/fnol/stage-settle.svg";
+import ncbArt from "./assets/fnol/ncb.svg";
+import mapImg from "./assets/fnol/map.jpg";
+import pickupArt from "./assets/fnol/pickup.png";
+import reportedArt from "./assets/fnol/reported.png";
+import garagePickArt from "./assets/fnol/garage-pick.png";
+import addrChangeArt from "./assets/fnol/addr-change.png";
+import knowSurvey from "./assets/fnol/know-survey.png";
+import knowGarage from "./assets/fnol/know-garage.png";
+import knowEstimate from "./assets/fnol/know-estimate.png";
+import suppliersImg from "./assets/fnol/garage/suppliers.png";
+import gTop1 from "./assets/fnol/garage/top-1.jpg";
+import gTop2 from "./assets/fnol/garage/top-2.jpg";
+import gTop3 from "./assets/fnol/garage/top-3.jpg";
+import gTop4 from "./assets/fnol/garage/top-4.jpg";
+import gAltA1 from "./assets/fnol/garage/alt-a1.jpg";
+import gAltA2 from "./assets/fnol/garage/alt-a2.jpg";
+import gAltB1 from "./assets/fnol/garage/alt-b1.jpg";
+import gAltB2 from "./assets/fnol/garage/alt-b2.jpg";
+import gThumb from "./assets/fnol/garage/thumb.jpg";
+import ben1 from "./assets/fnol/garage/ben-1.png";
+import ben2 from "./assets/fnol/garage/ben-2.png";
+import ben3 from "./assets/fnol/garage/ben-3.png";
+import ben4 from "./assets/fnol/garage/ben-4.png";
+import ben5 from "./assets/fnol/garage/ben-5.png";
+import ben6 from "./assets/fnol/garage/ben-6.png";
 import { Typography } from "@acko/typography";
 import { Button } from "@acko/button";
 import { Card } from "@acko/card";
@@ -18,25 +51,39 @@ import { Separator } from "@acko/separator";
 import {
   AddUser,
   ArrowRight,
+  ArrowUp,
+  Camera,
   Car,
-  CarAccident,
+  ChevronDown,
   ChevronRight,
   ClipboardCheck,
   Close,
+  Edit,
+  EditDocument,
   Family,
+  File,
   Garage,
   Hand,
+  Home,
+  Identity,
+  Invoice,
   Location,
+  Magnifier,
   Messages,
   Profile,
   Refresh,
+  SnapHand,
+  Star,
+  Target,
   Tick,
   Time,
+  Towing,
   Tracking,
+  TriangleWarning,
   Verify,
 } from "@acko/icons";
 import { ChoiceCard, DemoHint, FieldCard, FlowScreen, Icon, KV, NextSteps, ReporterOnly, Timeline } from "./ui";
-import { D, canContinue, claimsAll, claimsFor, claimsOnCar, curClaim, curIns, isFound, policiesFor, useDemo, viewOf, type State } from "./store";
+import { D, LOC_TYPE, MIN_TEXT, NET_GARAGES, PLACES, SLOTS, dayLabel, garageOf, isoDay, placeOf, slotDays, slotLabel, type GarageOpt, canContinue, claimsAll, claimsFor, claimsOnCar, curClaim, curIns, isFound, policiesFor, useDemo, viewOf, type State } from "./store";
 import { FAMILY, POLICIES, REASONS, REL, ROLE, fmtCar, idHint, idPh, idRx, maskMobile, reportedBy, roleNote, type IdType } from "./data";
 
 /** Phone-sized screens get bottom sheets; wider screens get pop-ups. */
@@ -610,65 +657,1273 @@ function NewGarage() {
   );
 }
 
-/* ---------------- loss details (reused FNOL, sample answers) ---------------- */
-function SummaryRow({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+/* ---------------- step 5: loss type, how claims work, NCB, description ----------------
+   Styled after the app's FNOL screens (Figma: Claims Updates 2026, FNOL 2.0 - CAR). */
+/** "the car" for someone reporting for the owner, "your car" for the owner. */
+const carWord = (st: State) => (st.j === "ph" ? "your car" : "the car");
+const cap1 = (t: string) => t[0].toUpperCase() + t.slice(1);
+const Hl = ({ children }: { children: React.ReactNode }) => <span className="fnol-hl">{children}</span>;
+
+function LossType() {
+  const { st, act } = useDemo();
+  const car = cap1(carWord(st));
+  const items: [string, string, string, string][] = [
+    ["accident", lossAccident, `${car} was damaged in an accident`, `${car} was in a collision with a vehicle, person or object`],
+    ["nonaccident", lossNonAccident, `${car} is damaged, but there was no accident`, "Damaged while parked, hit by a falling object, had rat bite damage and so on"],
+    ["theft", lossTheft, `${car} has been stolen`, `${car} is missing and you want to report it`],
+    ["vandalism", lossVandalism, `${car} was vandalised`, "Tyres, batteries or other parts were stolen or damaged"],
+  ];
   return (
-    <div className="flex gap-12">
-      <span className="icon-tile">
-        <Icon>{icon}</Icon>
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <Typography textStyle="label-md-medium" color="secondary">
-          {title}
-        </Typography>
-        <Typography textStyle="body-sm-regular">{children}</Typography>
+    <FlowScreen
+      fnol={{}}
+      title={
+        <>
+          <Hl>Tell us what happened</Hl> to {st.j === "ph" ? "your vehicle" : "the vehicle"}
+        </>
+      }
+    >
+      <div className="flex flex-col gap-16" role="radiogroup" aria-label="What happened">
+        {items.map(([k, img, title, desc]) => (
+          <button key={k} type="button" role="radio" aria-checked={D(st, "loss") === k} className="fnol-card" onClick={() => act.pickLoss(k)}>
+            <img src={img} alt="" width={48} height={48} />
+            <span className="fnol-card-title">{title}</span>
+            <span className="fnol-card-desc">{desc}</span>
+          </button>
+        ))}
+      </div>
+    </FlowScreen>
+  );
+}
+
+function NcbNotice() {
+  const { st, act } = useDemo();
+  const own = st.j === "ph";
+  return (
+    <div className="flex flex-col gap-16">
+      <img src={ncbArt} alt="" width={80} height={80} />
+      <h2 className="fnol-sheet-title">
+        Know how <Hl>{own ? "your" : "the owner's"} NCB gets impacted</Hl> before you claim
+      </h2>
+      <div className="fnol-ncb-card">
+        <p className="fnol-ncb-head">{own ? "You" : "The owner"} will lose the 25% NCB discount on the next renewal</p>
+        <p className="fnol-ncb-body">
+          The NCB discount is affected <strong>only after the claim is settled,</strong> not when you report it.
+        </p>
+        <button type="button" className="fnol-link fnol-link-sm">
+          What is No Claim Bonus and how does it work?
+        </button>
+      </div>
+      <div className="fnol-cta flex flex-col items-center gap-16 pt-8">
+        <Button fullWidth size="lg" onClick={act.cta}>
+          Report the claim
+        </Button>
+        <button type="button" className="fnol-link" onClick={act.restart}>
+          I don't want to report a claim
+        </button>
       </div>
     </div>
   );
 }
 
-function Inputs() {
-  const { st } = useDemo();
-  const g = st.j === "g";
-  const C = st.treat === "C";
+function HowClaimsWork() {
+  const { st, act } = useDemo();
+  const wide = useMediaQuery("(min-width: 768px)");
+  const close = () => act.patch({ ncbSheet: false });
+  const own = st.j === "ph";
+  const stages: [string, string][] = [
+    [stageReport, "Report"],
+    [stageReview, "Review"],
+    [stageRepair, "Repair"],
+    [stageSettle, "Settle"],
+  ];
+  const steps: [React.ReactNode, string, string][] = [
+    [<EditDocument aria-hidden="true" />, "Tell us what happened", "Share when, where and how the incident happened so we can assess the claim better."],
+    [<Identity aria-hidden="true" />, "Upload documents", "Upload the DL and RC. Make sure they are clear and visible."],
+    [<Magnifier aria-hidden="true" />, "Damage survey", "We'll inspect the damage during the survey. It is needed for the claim review."],
+    [<Garage aria-hidden="true" />, `We review ${own ? "your" : "the"} claim`, "Our claims expert will assess the details and review the claim for approval."],
+    [<Invoice aria-hidden="true" />, "Settlement and payout", `On approval, we settle the approved amount. ${own ? "You pay your" : "The owner pays their"} share after a clear cost breakdown.`],
+  ];
   return (
     <FlowScreen
-      title="Check the accident details"
-      sub="These are the same questions as the app, filled in with sample answers for this prototype."
-      cta="Submit"
+      fnol={{ help: false }}
+      title={
+        <>
+          How does our <Hl>claim process work?</Hl>
+        </>
+      }
+      cta="Get started"
+      ctaDisabled={false}
     >
-      <Card variant="primary">
-        <div className="flex flex-col gap-20 p-20">
-          <div className="flex items-center justify-between">
-            <Typography textStyle="label-lg-semibold" as="h2">
-              Summary
-            </Typography>
-            <Badge color="grey" size="sm">
-              Sample answers
-            </Badge>
-          </div>
-          <SummaryRow icon={<CarAccident aria-hidden="true" />} title="What happened">
-            {D(st, "text")}
-          </SummaryRow>
-          <Separator />
-          <SummaryRow icon={<Time aria-hidden="true" />} title="When and who was driving">
-            Yesterday evening · {g ? "The customer" : "Me"}
-          </SummaryRow>
-          <Separator />
-          <SummaryRow icon={<Location aria-hidden="true" />} title="Where the car is">
-            {g ? "At our garage" : "With me"}, {D(st, "loc")}. Can be driven.
-          </SummaryRow>
-          {!C && (
-            <>
-              <Separator />
-              <SummaryRow icon={<Garage aria-hidden="true" />} title="Garage">
-                {D(st, "gsel")}
-              </SummaryRow>
-            </>
-          )}
+      <ol className="fnol-stages" aria-label="Claim stages">
+        {stages.map(([img, label], i) => (
+          <li key={label}>
+            <span className="fnol-stage">
+              <img src={img} alt="" height={40} />
+              <span>{label}</span>
+            </span>
+            {i < stages.length - 1 && (
+              <span className="fnol-stage-arrow" aria-hidden="true">
+                <ArrowRight />
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+      <ol className="fnol-steps">
+        {steps.map(([icon, title, desc]) => (
+          <li key={title}>
+            <span className="fnol-step-icon">
+              <Icon>{icon}</Icon>
+            </span>
+            <div>
+              <p className="fnol-step-title">{title}</p>
+              <p className="fnol-step-desc">{desc}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="fnol-chat">
+        Still have questions?{" "}
+        <button type="button" className="fnol-link">
+          Chat with us
+        </button>
+      </p>
+      {wide ? (
+        <Dialog open={st.ncbSheet} onClose={close} size="sm">
+          <NcbNotice />
+        </Dialog>
+      ) : (
+        <Drawer open={st.ncbSheet} onClose={close} side="bottom" size="lg">
+          <NcbNotice />
+        </Drawer>
+      )}
+    </FlowScreen>
+  );
+}
+
+/** Prompts the description should cover; each lights up once the text mentions it. */
+const PROMPTS: [string, RegExp][] = [
+  ["Incident details", /hit|scrap|collid|crash|revers|park|reported|stolen|missing|fell|bump/i],
+  ["Damage details", /dent|crack|scratch|damag|broke|bumper|glass|light|door|tyre|battery/i],
+  ["When it happened", /yesterday|today|tonight|morning|afternoon|evening|night|last|ago|\b\d{1,2} ?(am|pm)\b|day\b/i],
+  ["Who was driving", /driv|nobody|no one|was parked/i],
+];
+
+function Describe() {
+  const { st, act } = useDemo();
+  const text = D(st, "text");
+  const len = text.trim().length;
+  return (
+    <FlowScreen
+      fnol={{ progress: true }}
+      title={
+        <>
+          Tell us <Hl>what happened</Hl> and <Hl>what was damaged</Hl>
+        </>
+      }
+      cta="Continue"
+    >
+      <div className="flex flex-col gap-16">
+        <label className="fnol-textarea">
+          <span className="sr-only">What happened and what was damaged</span>
+          <textarea
+            value={text}
+            maxLength={1000}
+            onChange={(e) => act.set("text", e.target.value)}
+            placeholder="Example: I was parking my car at the mall yesterday when I scraped the left side against a pillar. The rear bumper has a dent and the tail light cover is cracked"
+          />
+          <span className="fnol-textarea-count" aria-live="polite">
+            {len >= MIN_TEXT ? `${len} characters` : "Minimum 50 characters"}
+          </span>
+        </label>
+        <div className="flex flex-col gap-12">
+          <p className="fnol-hint" id="prompts-label">
+            Please provide the information below to support the claim review
+          </p>
+          <ul className="flex flex-wrap gap-8" aria-labelledby="prompts-label">
+            {PROMPTS.map(([label, rx]) => {
+              const on = rx.test(text);
+              return (
+                <li key={label} className={`fnol-prompt ${on ? "fnol-prompt-on" : ""}`}>
+                  {on && (
+                    <Icon size={16}>
+                      <Tick aria-hidden="true" />
+                    </Icon>
+                  )}
+                  {label}
+                  <span className="sr-only">{on ? ", covered" : ", not covered yet"}</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-      </Card>
-      {C && <Alert variant="info">The owner chooses the garage after reviewing these details.</Alert>}
+      </div>
+    </FlowScreen>
+  );
+}
+
+/** Numbered question with two side-by-side answers, as in the app's FNOL. */
+function TwoWay({ n, q, k, opts, children }: { n: number; q: string; k: string; opts: [string, string][]; children?: React.ReactNode }) {
+  const { st, act } = useDemo();
+  const v = D(st, k);
+  return (
+    <fieldset className="fnol-q">
+      <legend className="fnol-q-head">
+        <span className="fnol-q-num" aria-hidden="true">
+          {n}
+        </span>
+        {q}
+      </legend>
+      <div className="fnol-pair" role="radiogroup" aria-label={q}>
+        {opts.map(([val, label]) => (
+          <button key={val} type="button" role="radio" aria-checked={v === val} className="fnol-opt" onClick={() => act.set(k, val)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {children}
+    </fieldset>
+  );
+}
+
+const TOW_SIGNS = ["Flat or damaged tyres", "Deployed airbags", "Unable to start the engine", "Fluid leakage under the car", "Car is affected by flood", "Any other safety concerns"];
+
+function Details() {
+  const { st, act } = useDemo();
+  const own = st.j === "ph";
+  const car = own ? "your car" : "the car";
+  const pickDay = (when: string) => {
+    act.set("when", when);
+    act.set("date", isoDay(when === "today" ? 0 : -1));
+  };
+  const when = D(st, "date") === isoDay(0) ? "today" : D(st, "date") === isoDay(-1) ? "yesterday" : "";
+  return (
+    <FlowScreen
+      fnol={{ progress: true }}
+      title={
+        <>
+          Share a <Hl>few more details</Hl>
+        </>
+      }
+      cta="Continue"
+    >
+      <div className="flex flex-col gap-32">
+        <TwoWay n={1} q="Did the accident result in death or serious injuries?" k="injury" opts={[["yes", "Yes"], ["no", "No"]]}>
+          {D(st, "injury") === "yes" && (
+            <p className="fnol-note">A claims specialist will call you to help with this. You can still report the claim now.</p>
+          )}
+        </TwoWay>
+        <fieldset className="fnol-q">
+          <legend className="fnol-q-head">
+            <span className="fnol-q-num" aria-hidden="true">
+              2
+            </span>
+            When did it happen?
+          </legend>
+          <div className="fnol-pair" role="radiogroup" aria-label="When did it happen?">
+            {(
+              [
+                ["yesterday", "Yesterday"],
+                ["today", "Today"],
+              ] as const
+            ).map(([val, label]) => (
+              <button key={val} type="button" role="radio" aria-checked={when === val} className="fnol-opt" onClick={() => pickDay(val)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="fnol-date">
+            <span className="fnol-date-label">Date of accident</span>
+            <input type="date" value={D(st, "date")} max={isoDay(0)} onChange={(e) => act.set("date", e.target.value)} />
+          </label>
+        </fieldset>
+        <TwoWay n={3} q={`Was someone driving ${car} when it happened?`} k="driving" opts={[["yes", "Yes"], ["no", "No"]]} />
+        <TwoWay n={4} q={`Where is ${car} right now?`} k="where" opts={[["garage", "At the garage"], ["me", "With me"]]}>
+          {D(st, "where") === "me" && (
+            <div className="fnol-reco">
+              <Icon>
+                <SnapHand aria-hidden="true" />
+              </Icon>
+              <div>
+                <p className="fnol-reco-head">ACKO recommends:</p>
+                <p className="fnol-reco-body">Keep {car} with you until the survey is complete. It is critical for the claim review.</p>
+              </div>
+            </div>
+          )}
+        </TwoWay>
+        <fieldset className="fnol-q">
+          <legend className="fnol-q-head">
+            <span className="fnol-q-num" aria-hidden="true">
+              5
+            </span>
+            Can {car} be driven safely, or should we arrange a towing service?
+          </legend>
+          <div className="fnol-tow">
+            <p>
+              Select <strong>'Request towing'</strong> if you notice any of the conditions listed below
+            </p>
+            <ul>
+              {TOW_SIGNS.map((t) => (
+                <li key={t}>
+                  <Icon size={16}>
+                    <TriangleWarning aria-hidden="true" />
+                  </Icon>
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="fnol-pair" role="radiogroup" aria-label="Can the car be driven safely?">
+            {(
+              [
+                ["safe", "Safe to drive"],
+                ["tow", "Request towing"],
+              ] as const
+            ).map(([val, label]) => (
+              <button key={val} type="button" role="radio" aria-checked={D(st, "drive") === val} className="fnol-opt" onClick={() => act.set("drive", val)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+    </FlowScreen>
+  );
+}
+
+/* ---------------- Step 5: location, documents, survey ---------------- */
+
+/** Map tile from the design, with the location pin on top. */
+function MapArt({ pin = true }: { pin?: boolean }) {
+  return (
+    <>
+      <img className="fnol-map-art" src={mapImg} alt="" />
+      {pin && (
+        <svg className="fnol-map-pin" width="32" height="40" viewBox="-16 -16 32 52" aria-hidden="true">
+          <ellipse cx="0" cy="34" rx="10" ry="3" fill="#000" opacity=".15" />
+          <path d="M0 34 C-14 16 -16 8 -16 0 a16 16 0 0 1 32 0 c0 8 -2 16 -16 34z" fill="#7c47e1" />
+          <circle r="6" fill="#fff" />
+        </svg>
+      )}
+    </>
+  );
+}
+
+function PlaceRow({ name, addr }: { name: string; addr: string }) {
+  return (
+    <div className="fnol-place">
+      <Icon>
+        <Location aria-hidden="true" />
+      </Icon>
+      <div>
+        <p className="fnol-place-name">{name}</p>
+        <p className="fnol-place-addr">{addr}</p>
+      </div>
+    </div>
+  );
+}
+
+function LocSearch() {
+  const { st, act } = useDemo();
+  const q = D(st, "lq");
+  const t = q.trim().toLowerCase();
+  const hits = t ? PLACES.filter((p) => `${p.name} ${p.addr}`.toLowerCase().includes(t)) : [];
+  return (
+    <FlowScreen
+      fnol={{ progress: true }}
+      title={
+        <>
+          Select <Hl>vehicle location</Hl>
+        </>
+      }
+    >
+      <div className="-mt-12 flex flex-col gap-16">
+        <p className="fnol-sub">Enter your house, apartment, or building name</p>
+        <label className="fnol-search">
+          <Icon>
+            <Magnifier aria-hidden="true" />
+          </Icon>
+          <span className="sr-only">Search for the vehicle location</span>
+          <input type="search" value={q} autoComplete="off" placeholder="Try Prestige Reserva, Sobha etc..." onChange={(e) => act.set("lq", e.target.value)} />
+          {q && (
+            <button type="button" className="fnol-search-clear" aria-label="Clear search" onClick={() => act.set("lq", "")}>
+              <Icon>
+                <Close aria-hidden="true" />
+              </Icon>
+            </button>
+          )}
+        </label>
+        {!t ? (
+          <button type="button" className="fnol-gps" onClick={() => act.pickPlace(PLACES[0].name)}>
+            <Icon>
+              <Target aria-hidden="true" />
+            </Icon>
+            <span>
+              <span className="fnol-gps-title">Use my current location</span>
+              <span className="fnol-gps-sub">Detect location using GPS</span>
+            </span>
+          </button>
+        ) : (
+          <div className="flex flex-col gap-8">
+            <p className="fnol-results-label" aria-live="polite">
+              {hits.length ? `Relevant for '${q.trim()}'` : `No places found for '${q.trim()}'`}
+            </p>
+            <ul className="fnol-results">
+              {hits.map((p) => (
+                <li key={p.name}>
+                  <button type="button" onClick={() => act.pickPlace(p.name)}>
+                    <span className="fnol-place-name">{p.name}</span>
+                    <span className="fnol-place-addr">{p.addr}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </FlowScreen>
+  );
+}
+
+function LocMap() {
+  const { st, act } = useDemo();
+  const p = placeOf(st);
+  return (
+    <FlowScreen fnol={{ progress: true }} cta="Confirm and proceed" ctaDisabled={!p}>
+      <div className="fnol-map">
+        <MapArt />
+        <button type="button" className="fnol-map-search" onClick={act.back}>
+          <span>{p?.name ?? "Try Prestige Reserva, Sobha etc..."}</span>
+          <Icon>
+            <Magnifier aria-hidden="true" />
+          </Icon>
+        </button>
+        <button type="button" className="fnol-map-gps" onClick={() => act.pickPlace(PLACES[0].name)}>
+          <Icon size={16}>
+            <Target aria-hidden="true" />
+          </Icon>
+          Use current location
+        </button>
+      </div>
+      <div className="flex flex-col gap-16">
+        <p className="fnol-strong">Our surveyor will reach this exact location</p>
+        {p && <PlaceRow name={p.name} addr={p.addr} />}
+      </div>
+    </FlowScreen>
+  );
+}
+
+/** Text field whose label sits inside and floats up once filled. */
+function FloatField({ k, label, multiline = false }: { k: string; label: string; multiline?: boolean }) {
+  const { st, act } = useDemo();
+  const v = D(st, k);
+  return (
+    <label className={`fnol-field ${multiline ? "fnol-field-multi" : ""}`}>
+      {multiline ? (
+        <textarea value={v} placeholder=" " rows={4} onChange={(e) => act.set(k, e.target.value)} />
+      ) : (
+        <input value={v} placeholder=" " onChange={(e) => act.set(k, e.target.value)} />
+      )}
+      <span>{label}</span>
+    </label>
+  );
+}
+
+function LocAddr() {
+  const { st, act } = useDemo();
+  const p = placeOf(st);
+  return (
+    <FlowScreen fnol={{ progress: true }} cta="Continue">
+      <div className="fnol-map fnol-map-strip">
+        <MapArt pin={false} />
+      </div>
+      {p && <PlaceRow name={p.name} addr={p.addr} />}
+      <p className="fnol-amber">A detailed address will help our surveyor reach your location easily.</p>
+      <div className="flex flex-col gap-16">
+        <FloatField k="house" label="House / Flat / Floor No" />
+        <FloatField k="area" label="Apartment / Road / Area" />
+        <FloatField k="dir" label="Direction to reach (optional)" multiline />
+      </div>
+      <fieldset className="fnol-q">
+        <legend className="fnol-strong">Select a location type</legend>
+        <div className="fnol-pair" role="radiogroup" aria-label="Location type">
+          {Object.entries(LOC_TYPE).map(([val, label]) => (
+            <button key={val} type="button" role="radio" aria-checked={D(st, "ltype") === val} className="fnol-opt fnol-opt-sm" onClick={() => act.set("ltype", val)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </FlowScreen>
+  );
+}
+
+function DocCard({ k, title, sub }: { k: string; title: string; sub: React.ReactNode }) {
+  const { st, act } = useDemo();
+  const file = D(st, k);
+  return (
+    <div className="fnol-doc">
+      <div>
+        <p className="fnol-doc-title">{title}</p>
+        <p className="fnol-doc-sub">{sub}</p>
+      </div>
+      {file ? (
+        <div className="fnol-doc-file">
+          <Icon size={16}>
+            <Tick aria-hidden="true" />
+          </Icon>
+          <span className="min-w-0 flex-1 truncate">{file}</span>
+          <button type="button" className="fnol-link fnol-link-sm" onClick={() => act.set(k, "")}>
+            Remove
+          </button>
+        </div>
+      ) : (
+        <label className="fnol-upload">
+          <input type="file" accept="image/*,.pdf" className="sr-only" onChange={(e) => e.target.files?.[0] && act.set(k, e.target.files[0].name)} />
+          <Icon size={16}>
+            <ArrowUp aria-hidden="true" />
+          </Icon>
+          Upload file
+        </label>
+      )}
+    </div>
+  );
+}
+
+function Docs() {
+  const { st } = useDemo();
+  const driver = D(st, "name") || st.policy?.holder || "the driver";
+  return (
+    <FlowScreen
+      fnol={{ progress: true }}
+      title={
+        <>
+          Upload <Hl>important documents</Hl>
+        </>
+      }
+      cta="Continue"
+    >
+      <div className="flex flex-col gap-16">
+        <DocCard
+          k="rc"
+          title="Registration Certificate (RC)"
+          sub={
+            <>
+              Upload RC for <strong>{fmtCar(D(st, "car"))}</strong>
+            </>
+          }
+        />
+        <DocCard
+          k="dl"
+          title="Driving Licence (DL)"
+          sub={
+            <>
+              Upload DL for <strong>{driver}</strong>
+            </>
+          }
+        />
+      </div>
+    </FlowScreen>
+  );
+}
+
+function PickupSheet() {
+  const { st, act } = useDemo();
+  const car = carWord(st);
+  return (
+    <div className="flex flex-col gap-16">
+      <img src={pickupArt} alt="" width={100} height={100} />
+      <span className="fnol-tag">ACKO recommends</span>
+      <h2 className="fnol-sheet-title">
+        Complimentary <Hl>car pick-up</Hl>
+      </h2>
+      <p className="fnol-ncb-body">
+        Once the survey is complete, we can pick up {car} and take it to {st.j === "ph" ? "your" : "the"} preferred garage at <strong>no extra cost.</strong>
+      </p>
+      <ul className="fnol-ticks">
+        <li>
+          <Icon size={16}>
+            <Tick aria-hidden="true" />
+          </Icon>
+          <span>
+            We drop {car} at the garage <strong>right after survey</strong>
+          </span>
+        </li>
+        <li>
+          <Icon size={16}>
+            <Tick aria-hidden="true" />
+          </Icon>
+          <span>
+            <strong>Track {car} real-time</strong> on its way to the garage
+          </span>
+        </li>
+      </ul>
+      <div className="fnol-cta flex flex-col items-center gap-16 pt-8">
+        <Button fullWidth size="lg" onClick={() => act.pickPickup("yes")}>
+          Opt for complimentary pickup
+        </Button>
+        <button type="button" className="fnol-link" onClick={() => act.pickPickup("self")}>
+          I'll drop the car myself
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Survey() {
+  const { st, act } = useDemo();
+  const wide = useMediaQuery("(min-width: 768px)");
+  const p = placeOf(st);
+  const close = () => act.patch({ pickSheet: false });
+  const how: [React.ReactNode, string][] = [
+    [<Location aria-hidden="true" />, "Surveyor visits your selected location"],
+    [<Camera aria-hidden="true" />, "Surveyor takes photos of the damage, chassis number, and odometer"],
+    [<Time aria-hidden="true" />, "The survey takes about 15–20 minutes. You can view the photos later on the ACKO app"],
+  ];
+  return (
+    <FlowScreen
+      fnol={{ progress: true }}
+      title={
+        <>
+          Schedule <Hl>damage survey</Hl>
+        </>
+      }
+      cta="Continue"
+    >
+      <p className="fnol-sub -mt-12">
+        Our surveyor will visit {st.j === "g" ? "the garage" : "your location"} to capture photos of the damage. <strong>This is mandatory for {st.j === "ph" ? "your" : "the"} claim review.</strong>
+      </p>
+      <div className="fnol-addr-card">
+        <div className="min-w-0">
+          <p className="fnol-doc-sub">Survey address</p>
+          <p className="fnol-addr">
+            {D(st, "house")}, {D(st, "area")}, {p?.addr}
+          </p>
+        </div>
+        <button type="button" className="fnol-edit" aria-label="Edit survey address" onClick={() => act.go("loc_addr")}>
+          <Icon>
+            <Edit aria-hidden="true" />
+          </Icon>
+        </button>
+      </div>
+      <div className="flex flex-col gap-16">
+        <p className="fnol-strong">How the survey works</p>
+        <ul className="fnol-how">
+          {how.map(([icon, t]) => (
+            <li key={t}>
+              <Icon>{icon}</Icon>
+              {t}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {wide ? (
+        <Dialog open={st.pickSheet} onClose={close} size="sm">
+          <PickupSheet />
+        </Dialog>
+      ) : (
+        <Drawer open={st.pickSheet} onClose={close} side="bottom" size="lg">
+          <PickupSheet />
+        </Drawer>
+      )}
+    </FlowScreen>
+  );
+}
+
+function GaragePick() {
+  const { st } = useDemo();
+  return (
+    <FlowScreen
+      fnol={{}}
+      cta="Continue"
+      footer={
+        <p className="fnol-review-note">
+          <Icon size={16}>
+            <ClipboardCheck aria-hidden="true" />
+          </Icon>
+          We'll review {st.j === "ph" ? "your" : "the"} claim based on the details and survey photos before making a decision.
+        </p>
+      }
+    >
+      <div className="fnol-garage">
+        <img src={garagePickArt} alt="" width={120} height={120} className="mb-8" />
+        <h1 className="fnol-garage-title">Which garage should we drop {carWord(st)} at?</h1>
+        <p className="fnol-garage-body">Take a look at our list of trusted network garages for faster repairs, better service, and a hassle-free claim process.</p>
+      </div>
+    </FlowScreen>
+  );
+}
+
+/* ---------------- Step 5: garage, survey slot, review ---------------- */
+
+const GARAGE_BENEFITS: [string, string][] = [
+  [ben1, "Faster repairs"],
+  [ben2, "Maximum savings"],
+  [ben3, "Live repair tracking"],
+  [ben4, "Certified technicians"],
+  [ben5, "Free pick-up and drop"],
+  [ben6, "Genuine spare parts"],
+];
+
+/** Garage photos from the design, per garage. */
+const GARAGE_PHOTOS: Record<string, string[]> = {
+  kudlu: [gTop1, gTop2, gTop3, gTop4],
+  hsr: [gAltA1, gAltA2],
+  aradhana: [gAltB1, gAltB2],
+  thanisandra: [gThumb],
+  ganesh: [gTop3],
+  bharath: [gTop1],
+};
+
+function GarageTag({ tag }: { tag: GarageOpt["tag"] }) {
+  return <span className={`fnol-gtag ${tag === "ACKO OWNED" ? "fnol-gtag-owned" : ""}`}>{tag}</span>;
+}
+
+function Rating({ v }: { v: string }) {
+  return (
+    <span className="fnol-rating">
+      <Icon size={16}>
+        <Star aria-hidden="true" />
+      </Icon>
+      {v}
+      <span className="sr-only">out of 5 on Google</span>
+    </span>
+  );
+}
+
+function GarageGallery({ id, small = false }: { id: string; small?: boolean }) {
+  const photos = GARAGE_PHOTOS[id] ?? [];
+  return (
+    <div className={`fnol-gallery ${small ? "fnol-gallery-sm" : ""}`}>
+      {photos.slice(0, small ? 2 : 4).map((src, i) => (
+        <img key={src} className="fnol-tile" src={src} alt={i === 0 ? "Photos of the garage" : ""} loading="lazy" />
+      ))}
+    </div>
+  );
+}
+
+function GarageHead({ g }: { g: GarageOpt }) {
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex items-center gap-8">
+        <GarageTag tag={g.tag} />
+        <Rating v={g.rating} />
+      </div>
+      <p className="fnol-gname">
+        {g.name}, {g.area}
+      </p>
+      <p className="fnol-gnote">
+        <Icon size={16}>
+          <Verify aria-hidden="true" />
+        </Icon>
+        {g.note}
+      </p>
+    </div>
+  );
+}
+
+function Benefits({ n = 6 }: { n?: number }) {
+  return (
+    <ul className="fnol-benefits">
+      {GARAGE_BENEFITS.slice(0, n).map(([img, label]) => (
+        <li key={label}>
+          {label}
+          <img src={img} alt="" width={32} height={32} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const earliest = () => `Earliest slot: ${dayLabel(slotDays()[0]).split(",")[0]}, 9 AM`;
+
+function GarageTop() {
+  const { st, act } = useDemo();
+  const g = NET_GARAGES[0];
+  return (
+    <FlowScreen
+      fnol={{ progress: true }}
+      title="Here is a top-rated garage near you"
+      cta="Choose this garage"
+      footer={D(st, "pickup") === "yes" ? <p className="fnol-pickup-pill">Free doorstep pick-up. {earliest()}</p> : undefined}
+      below={
+        <button type="button" className="fnol-link" onClick={() => act.go("g_more")}>
+          I want a different garage
+        </button>
+      }
+    >
+      <div className="fnol-gcard">
+        <GarageHead g={g} />
+        <GarageGallery id={g.id} />
+      </div>
+      <section className="flex flex-col gap-12">
+        <h2 className="fnol-strong">Exclusive benefits</h2>
+        <Benefits />
+      </section>
+      <section className="flex flex-col gap-12">
+        <h2 className="fnol-strong">Parts suppliers</h2>
+        <img className="fnol-suppliers" src={suppliersImg} alt="Bosch, Hella, MRF, Castrol and Shell" width={320} height={36} />
+      </section>
+      <section className="flex flex-col gap-12">
+        <h2 className="fnol-strong">What our customers say</h2>
+        <figure className="fnol-review">
+          <figcaption className="flex items-center gap-8">
+            <span className="fnol-avatar" aria-hidden="true">
+              RJ
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="fnol-place-name block">Ranjitha Jain, Bengaluru</span>
+              <span className="fnol-place-addr block">Maruti Swift owner</span>
+            </span>
+            <Rating v="4.4" />
+          </figcaption>
+          <blockquote className="fnol-sub m-0">Awesome and fast claim process and I got my car back as good as new.</blockquote>
+        </figure>
+      </section>
+    </FlowScreen>
+  );
+}
+
+function GarageMore() {
+  const { st, act } = useDemo();
+  const opts = NET_GARAGES.slice(1, 3);
+  return (
+    <FlowScreen
+      fnol={{ progress: true }}
+      title="We found another garage that meets our quality standards"
+      cta="Proceed"
+      below={
+        <button type="button" className="fnol-link" onClick={() => act.go("g_list")}>
+          I want a different garage
+        </button>
+      }
+    >
+      <div className="flex flex-col gap-16" role="radiogroup" aria-label="Garages">
+        {opts.map((g) => (
+          <button key={g.id} type="button" role="radio" aria-checked={D(st, "gid") === g.id} className="fnol-gcard fnol-gcard-pick" onClick={() => act.set("gid", g.id)}>
+            <GarageHead g={g} />
+            <GarageGallery id={g.id} small />
+            <Benefits n={4} />
+            <span className="fnol-gnote">Earliest pick-up slot: {dayLabel(slotDays()[0]).split(",")[0]}, 9 AM to 5 PM</span>
+          </button>
+        ))}
+      </div>
+    </FlowScreen>
+  );
+}
+
+function GarageList() {
+  const { st, act } = useDemo();
+  const q = D(st, "gq").trim().toLowerCase();
+  const brand = st.policy?.make.split(" ")[0] ?? "Your car's";
+  const list = NET_GARAGES.filter((g) => !q || `${g.name} ${g.area}`.toLowerCase().includes(q));
+  return (
+    <FlowScreen fnol={{ progress: true }} title={`Where do you want to get ${carWord(st)} repaired?`}>
+      <div className="-mt-8 flex flex-col gap-12">
+        <label className="fnol-search">
+          <Icon>
+            <Magnifier aria-hidden="true" />
+          </Icon>
+          <span className="sr-only">Search garages</span>
+          <input type="search" value={D(st, "gq")} placeholder="Search by garage name or area" onChange={(e) => act.set("gq", e.target.value)} />
+        </label>
+        <span className="fnol-brand-chip">{brand} garages for you</span>
+      </div>
+      <div className="flex flex-col gap-12">
+        <p className="fnol-results-label">Premium garages near you</p>
+        <ul className="m-0 flex list-none flex-col gap-12 p-0">
+          {list.map((g) => {
+            const open = D(st, "gopen") === g.id;
+            return (
+              <li key={g.id} className="fnol-gcard">
+                <button type="button" className="flex w-full gap-12 text-left" onClick={() => act.pickGarage(g.id)}>
+                  <span className="flex min-w-0 flex-1 flex-col gap-6">
+                    <GarageTag tag={g.tag} />
+                    <span className="fnol-place-name">{g.name}</span>
+                    <span className="fnol-place-addr flex items-center gap-4">
+                      <Rating v={g.rating} /> · {g.area}
+                    </span>
+                    <span className="flex flex-wrap gap-6">
+                      <span className="fnol-gfeat">Fast repairs</span>
+                      <span className="fnol-gfeat">1-year warranty</span>
+                    </span>
+                  </span>
+                  <img className="fnol-tile fnol-tile-thumb" src={(GARAGE_PHOTOS[g.id] ?? [gThumb])[0]} alt="" loading="lazy" />
+                </button>
+                {open && <p className="fnol-place-addr">{g.addr}. {g.note}.</p>}
+                <button type="button" className="fnol-more" aria-expanded={open} onClick={() => act.set("gopen", open ? "" : g.id)}>
+                  {open ? "Less details" : "More details"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {!list.length && <p className="fnol-sub">No garages match '{D(st, "gq").trim()}'.</p>}
+      </div>
+    </FlowScreen>
+  );
+}
+
+function AddrSheet() {
+  const { act } = useDemo();
+  return (
+    <div className="flex flex-col gap-16">
+      <img src={addrChangeArt} alt="" width={88} height={88} />
+      <h2 className="fnol-sheet-title">
+        Heads up before you <Hl>change your survey address</Hl>
+      </h2>
+      <p className="fnol-ncb-body">If you change your survey address, the garage you've selected may not be in the serviceable area. You may have to select a different garage.</p>
+      <div className="fnol-cta flex flex-col items-center gap-16 pt-8">
+        <Button fullWidth size="lg" onClick={() => {
+            act.patch({ addrSheet: false });
+            act.go("loc_search");
+          }}>
+          Continue to edit survey address
+        </Button>
+        <button type="button" className="fnol-link" onClick={() => act.patch({ addrSheet: false })}>
+          Keep my current address
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const surveyAddr = (st: State) => [D(st, "house"), D(st, "area"), placeOf(st)?.addr].filter(Boolean).join(", ");
+
+function SurveySlot() {
+  const { st, act } = useDemo();
+  const wide = useMediaQuery("(min-width: 768px)");
+  const days = slotDays();
+  const more = D(st, "smore") === "1";
+  const g = garageOf(st);
+  const month = new Date(`${days[0]}T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  return (
+    <FlowScreen
+      fnol={{ progress: true }}
+      title={
+        <>
+          {D(st, "pickup") === "yes" && <span className="fnol-tag fnol-tag-block">Complimentary pickup included</span>}
+          Pick a <Hl>survey slot</Hl>
+        </>
+      }
+      cta="Confirm slot"
+      footer={<ReviewNote st={st} />}
+    >
+      <fieldset className="fnol-q">
+        <legend className="fnol-strong">{month}</legend>
+        <div className="fnol-days" role="radiogroup" aria-label="Survey day">
+          {days.map((d) => {
+            const dt = new Date(`${d}T00:00:00`);
+            return (
+              <button key={d} type="button" role="radio" aria-checked={D(st, "sdate") === d} className="fnol-day" onClick={() => act.set("sdate", d)}>
+                <span className="fnol-day-wk">{dt.toLocaleDateString("en-GB", { weekday: "short" }).toUpperCase()}</span>
+                <span className="fnol-day-n">{dt.getDate()}</span>
+                <span className="fnol-day-wk">4 slots</span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+      <div className="flex flex-col gap-12">
+        <div className="fnol-pair" role="radiogroup" aria-label="Survey time">
+          {SLOTS.slice(0, more ? 5 : 4).map(([k, label, open]) => (
+            <button key={k} type="button" role="radio" aria-checked={D(st, "stime") === k} disabled={!open} className="fnol-opt fnol-opt-sm" onClick={() => act.set("stime", k)}>
+              {label}
+              {!open && <span className="sr-only"> (full)</span>}
+            </button>
+          ))}
+        </div>
+        {!more && (
+          <button type="button" className="fnol-link fnol-link-sm" onClick={() => act.set("smore", "1")}>
+            Load more slots
+          </button>
+        )}
+      </div>
+      <div className="fnol-addr-card flex-col !items-stretch">
+        <div className="flex items-start gap-12">
+          <span className="fnol-how-icon">
+            <Icon>
+              <Home aria-hidden="true" />
+            </Icon>
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="fnol-doc-sub">Survey address</p>
+            <p className="fnol-addr">{surveyAddr(st)}</p>
+          </div>
+          <button type="button" className="fnol-edit" aria-label="Edit survey address" onClick={() => act.patch({ addrSheet: true })}>
+            <Icon>
+              <Edit aria-hidden="true" />
+            </Icon>
+          </button>
+        </div>
+        {g && (
+          <div className="flex items-start gap-12 border-t border-[#f0f0f6] pt-12">
+            <span className="fnol-how-icon">
+              <Icon>
+                <Garage aria-hidden="true" />
+              </Icon>
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="fnol-doc-sub">Garage address</p>
+              <p className="fnol-addr">
+                {g.name}, {g.addr}
+              </p>
+              <p className="fnol-warn">Please do not drop {carWord(st)} off at the garage before the survey is complete.</p>
+            </div>
+            <button type="button" className="fnol-edit" aria-label="Change garage" onClick={() => act.go("g_list")}>
+              <Icon>
+                <Edit aria-hidden="true" />
+              </Icon>
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="fnol-todo">
+        <div>
+          <p className="fnol-doc-title">Things to do before the survey</p>
+          <p className="fnol-doc-sub">Get {carWord(st)} ready for the survey before our surveyor arrives.</p>
+          <button type="button" className="fnol-link fnol-link-sm mt-4">
+            View checklist
+          </button>
+        </div>
+        <Icon size={32}>
+          <ClipboardCheck aria-hidden="true" />
+        </Icon>
+      </div>
+      {wide ? (
+        <Dialog open={st.addrSheet} onClose={() => act.patch({ addrSheet: false })} size="sm">
+          <AddrSheet />
+        </Dialog>
+      ) : (
+        <Drawer open={st.addrSheet} onClose={() => act.patch({ addrSheet: false })} side="bottom" size="md">
+          <AddrSheet />
+        </Drawer>
+      )}
+    </FlowScreen>
+  );
+}
+
+function ReviewNote({ st }: { st: State }) {
+  return (
+    <p className="fnol-review-note">
+      <Icon size={16}>
+        <ClipboardCheck aria-hidden="true" />
+      </Icon>
+      We'll review {st.j === "ph" ? "your" : "the"} claim based on the details and survey photos before making a decision.
+    </p>
+  );
+}
+
+function ReviewSection({ title, edit, open = false, children }: { title: string; edit?: () => void; open?: boolean; children: React.ReactNode }) {
+  return (
+    <details className="fnol-acc" open={open}>
+      <summary>
+        {title}
+        <Icon>
+          <ChevronDown aria-hidden="true" />
+        </Icon>
+      </summary>
+      <div className="fnol-acc-body">
+        {edit && (
+          <button type="button" className="fnol-edit fnol-acc-edit" aria-label={`Edit ${title.toLowerCase()}`} onClick={edit}>
+            <Icon>
+              <Edit aria-hidden="true" />
+            </Icon>
+          </button>
+        )}
+        {children}
+      </div>
+    </details>
+  );
+}
+
+function QA({ rows }: { rows: [string, React.ReactNode][] }) {
+  return (
+    <dl className="fnol-qa">
+      {rows.map(([q, a]) => (
+        <div key={q}>
+          <dt>{q}</dt>
+          <dd>{a}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function SlotCard({ st, tag }: { st: State; tag?: string }) {
+  return (
+    <div className="fnol-slot-card">
+      {tag && <span className="fnol-tag">{tag}</span>}
+      <p className="fnol-sub">{dayLabel(D(st, "sdate"))}</p>
+      <p className="fnol-slot-time">{slotLabel(D(st, "stime"))}</p>
+      {D(st, "pickup") === "yes" && (
+        <p className="fnol-slot-pick">
+          <Icon size={16}>
+            <Towing aria-hidden="true" />
+          </Icon>
+          Complimentary pickup included
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ReviewClaim() {
+  const { st, act } = useDemo();
+  const g = garageOf(st);
+  const yn = (k: string) => (D(st, k) === "yes" ? "Yes" : "No");
+  return (
+    <FlowScreen
+      fnol={{ progress: true }}
+      title={
+        <>
+          Review your <Hl>claim details</Hl>
+        </>
+      }
+      cta="Report my claim"
+    >
+      <section className="flex flex-col gap-8">
+        <h2 className="fnol-doc-sub">Selected survey slot</h2>
+        <div className="relative">
+          <SlotCard st={st} />
+          <button type="button" className="fnol-edit absolute top-16 right-16" aria-label="Change survey slot" onClick={() => act.go("slot")}>
+            <Icon>
+              <Edit aria-hidden="true" />
+            </Icon>
+          </button>
+          <p className="fnol-slot-note">You'll be notified to reconfirm your availability a few hours before the surveyor arrives.</p>
+        </div>
+      </section>
+      <div className="flex flex-col gap-12">
+        {g && (
+          <ReviewSection title="Garage details" edit={() => act.go("g_list")}>
+            <QA rows={[["Garage address", `${g.name}, ${g.area}`]]} />
+          </ReviewSection>
+        )}
+        <ReviewSection title="Incident summary" edit={() => act.go("describe")} open>
+          <QA rows={[["Tell us what happened", D(st, "text")]]} />
+        </ReviewSection>
+        <ReviewSection title="Accident details" edit={() => act.go("details")}>
+          <QA
+            rows={[
+              ["Did the accident result in any deaths or serious injuries?", yn("injury")],
+              ["When did the damage happen?", D(st, "date").split("-").reverse().join("/")],
+              [`Was someone driving ${carWord(st)} when it happened?`, yn("driving")],
+              [`Where is ${carWord(st)} now?`, D(st, "where") === "garage" ? "At the garage" : "With me"],
+              ["Location", placeOf(st)?.name ?? D(st, "loc")],
+              ["Do you want to use our free towing service?", D(st, "drive") === "tow" ? "Yes" : "No"],
+            ]}
+          />
+        </ReviewSection>
+        <ReviewSection title="Documents" edit={() => act.go("docs")}>
+          <ul className="fnol-thumbs">
+            {[D(st, "rc"), D(st, "dl")].filter(Boolean).map((f) => (
+              <li key={f}>
+                <Icon>
+                  <File aria-hidden="true" />
+                </Icon>
+                <span className="truncate">{f}</span>
+              </li>
+            ))}
+          </ul>
+        </ReviewSection>
+        <ReviewSection title="Your details" edit={() => act.go("loc_addr")}>
+          <QA
+            rows={[
+              ["Survey address", surveyAddr(st)],
+              ["Contact details", `${D(st, "name") || st.policy?.holder || ""}, +91 ${D(st, "mobile")}`],
+            ]}
+          />
+        </ReviewSection>
+      </div>
+    </FlowScreen>
+  );
+}
+
+function Processing() {
+  const { act } = useDemo();
+  useEffect(() => {
+    const t = window.setTimeout(act.cta, 2200);
+    return () => window.clearTimeout(t);
+  }, [act]);
+  return (
+    <div className="fnol-screen flex min-h-full flex-col items-center justify-center gap-16 px-32 text-center" role="status">
+      <span className="fnol-spinner" aria-hidden="true" />
+      <p className="fnol-garage-title !text-[var(--fnol-purple)]">Your claim is being processed</p>
+      <p className="fnol-sub">This may take some time. Do not press back or close the app.</p>
+    </div>
+  );
+}
+
+function Reported() {
+  const { st, act } = useDemo();
+  const own = st.j === "ph";
+  const steps: [string, string, "done" | "now" | "todo"][] = [
+    ["You report your claim", "", "done"],
+    ["Surveyor assesses your vehicle damage", "Upcoming", "now"],
+    ["The claims expert reviews all the details you've shared and approves your claim", "", "todo"],
+    [`${own ? "Your" : "The"} car is repaired`, "Typically takes 7-10 days, depending on the garage", "todo"],
+    [`We share the cost breakdown and settle ${own ? "your" : "the"} claim`, "Within 2 days of repair completion", "todo"],
+    [`Pick up ${carWord(st)} or get it delivered`, "", "todo"],
+  ];
+  const know: [string, string, string][] = [
+    [knowSurvey, "Survey is mandatory for claim approval", `We can review the claim only after the surveyor inspects ${carWord(st)}.`],
+    [knowGarage, "Avoid changing garages", "Changing the garage after we inspect the damage can delay the claim process."],
+    [knowEstimate, "Repair estimate breakdown", "Once approved, you'll see the repair cost and out-of-pocket expenses (if any) on the app."],
+  ];
+  return (
+    <FlowScreen
+      fnol={{ back: false }}
+      cta="Track my claim"
+      ctaDisabled={false}
+      below={
+        <button type="button" className="fnol-link" onClick={act.restart}>
+          Start another demo
+        </button>
+      }
+      footer={<ReviewNote st={st} />}
+    >
+      <div className="flex flex-col items-center gap-8 text-center">
+        <img src={reportedArt} alt="" width={120} height={120} />
+        <h1 className="fnol-garage-title">
+          {own ? "Your" : "The"} claim <Hl>has been reported</Hl> and is under review
+        </h1>
+        <p className="fnol-sub">We'll review it once the survey is complete. Reference {D(st, "ref")}</p>
+      </div>
+      <SlotCard st={st} tag="Upcoming: Mandatory survey" />
+      <section className="flex flex-col gap-12">
+        <h2 className="fnol-strong">What happens next?</h2>
+        <ol className="fnol-next">
+          {steps.map(([t, sub, state]) => (
+            <li key={t} className={`fnol-next-${state}`}>
+              <span className="fnol-next-dot" aria-hidden="true" />
+              <div>
+                {state === "now" && <span className="fnol-next-tag">{sub}</span>}
+                <p className="m-0">{t}</p>
+                {state !== "now" && sub && <p className="fnol-next-sub">{sub}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className="flex flex-col gap-16">
+        <h2 className="fnol-strong">What you should know</h2>
+        {know.map(([img, t, d]) => (
+          <div key={t} className="flex gap-12">
+            <img src={img} alt="" width={48} height={48} className="shrink-0" />
+            <div>
+              <p className="fnol-doc-title">{t}</p>
+              <p className="fnol-doc-sub">{d}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+      <p className="fnol-chat">
+        Still have questions?{" "}
+        <button type="button" className="fnol-link">
+          Chat with Claim Handler
+        </button>
+      </p>
     </FlowScreen>
   );
 }
@@ -977,7 +2232,23 @@ const SCREENS: Record<State["screen"], () => React.JSX.Element> = {
   g_gst: GarageId,
   contacts: Contacts,
   gnew: NewGarage,
-  inputs: Inputs,
+  inputs: LossType,
+  how: HowClaimsWork,
+  describe: Describe,
+  details: Details,
+  loc_search: LocSearch,
+  loc_map: LocMap,
+  loc_addr: LocAddr,
+  docs: Docs,
+  survey: Survey,
+  garage_pick: GaragePick,
+  g_top: GarageTop,
+  g_more: GarageMore,
+  g_list: GarageList,
+  slot: SurveySlot,
+  review: ReviewClaim,
+  processing: Processing,
+  reported: Reported,
   tr_phone: TrackPhone,
   tr_list: TrackList,
   tr_claim: TrackClaim,
