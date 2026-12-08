@@ -75,8 +75,7 @@ export const REL: Record<string, { l: string; cls: RelClass }> = {
   other: { l: "Other", cls: "unverified" },
 };
 export const FAMILY = ["spouse", "child", "sibling", "parent", "relative"];
-export const topOf = (k: string) =>
-  k === "self" ? "self" : k === "friend" ? "friend" : k === "other" ? "other" : "relative";
+export const topOf = (k: string) => (k === "self" ? "self" : k === "friend" ? "friend" : k === "other" ? "other" : "relative");
 
 export const SAMPLE_TEXT =
   "I was reversing out of a parking spot at the mall yesterday evening and hit a pillar. The rear bumper is dented and the left tail light cover is cracked.";
@@ -125,6 +124,7 @@ export const SC: Record<string, Scenario> = {
   T3: { j: "tr", l: "Friend, waiting for the insured (B)", mobile: "9900055443" },
   T4: { j: "tr", l: "Tow operator, report only (C)", mobile: "9731022334" },
   T5: { j: "tr", l: "A number with no claims", mobile: "9000000000" },
+  T6: { j: "tr", l: "Garage tracks its report (C)", mobile: "9448099001" },
   P1: { j: "ph", l: "Rohan logs in and files a claim (A)", mobile: "9845012345", car: "KA05AB1234" },
   P2: { j: "ph", l: "Priya logs in, her policy has ended", mobile: "9900011122", car: "KA01MX9087" },
   P3: { j: "ph", l: "A number with no policy tries to log in", mobile: "9886077001" },
@@ -133,7 +133,24 @@ export const SCENARIO_GROUPS: [string, string[]][] = [
   ["Policyholder, logged in", ["P1", "P2", "P3"]],
   ["Filing for someone else", ["S1", "S2", "S3", "S4"]],
   ["Garage link", ["G1", "G2"]],
-  ["Track a claim", ["T1", "T2", "T3", "T4", "T5"]],
+  ["Track a claim", ["T1", "T2", "T3", "T4", "T6", "T5"]],
+];
+
+/** Track-a-claim states, as dashboard pills: who is tracking, by scenario. */
+export const TRACK_STATES: [string, string][] = [
+  ["T1", "Family, can act"],
+  ["T2", "Family, view only"],
+  ["T3", "Friend, draft"],
+  ["T4", "Tow operator, report"],
+  ["T6", "Garage, report"],
+  ["T5", "No claims"],
+];
+export type TrackOutcome = "waiting" | "confirmed" | "denied" | "fallback";
+export const TRACK_OUTCOMES: [TrackOutcome, string][] = [
+  ["waiting", "Waiting for owner"],
+  ["confirmed", "Owner confirmed"],
+  ["denied", "Owner denied"],
+  ["fallback", "Acko calls to verify"],
 ];
 
 export interface Claim {
@@ -156,9 +173,48 @@ export interface Claim {
 const VEH = "Tata Punch · KA 05 AB 1234";
 const MASK = "Ro••• Sh•••••";
 export const SEEDS: Claim[] = [
-  { car: "KA05AB1234", ref: "CLM-4821903", kind: "A", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9886077001", role: "Son or daughter", delegate: "yes", stage: 2, when: "3 Dec, 11:00 AM", times: ["3 Dec, 11:20 AM", "5 Dec, 2:00 PM"], garage: "Sri Venkateshwara Motors, Peenya" },
-  { car: "KA05AB1234", ref: "CLM-4825310", kind: "A", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9811122233", role: "Parent", delegate: "no", stage: 1, when: "6 Dec, 9:40 AM", times: ["6 Dec, 10:05 AM"], garage: "Acko recommended garage" },
-  { car: "KA05AB1234", ref: "DRF-3318420", kind: "B", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9900055443", role: "Friend or neighbour", when: "6 Dec, 6:15 PM", garage: "Acko recommended garage" },
+  {
+    car: "KA05AB1234",
+    ref: "CLM-4821903",
+    kind: "A",
+    veh: VEH,
+    mask: MASK,
+    insFirst: "Rohan",
+    mobile: "9886077001",
+    role: "Son or daughter",
+    delegate: "yes",
+    stage: 2,
+    when: "3 Dec, 11:00 AM",
+    times: ["3 Dec, 11:20 AM", "5 Dec, 2:00 PM"],
+    garage: "Sri Venkateshwara Motors, Peenya",
+  },
+  {
+    car: "KA05AB1234",
+    ref: "CLM-4825310",
+    kind: "A",
+    veh: VEH,
+    mask: MASK,
+    insFirst: "Rohan",
+    mobile: "9811122233",
+    role: "Parent",
+    delegate: "no",
+    stage: 1,
+    when: "6 Dec, 9:40 AM",
+    times: ["6 Dec, 10:05 AM"],
+    garage: "Acko recommended garage",
+  },
+  {
+    car: "KA05AB1234",
+    ref: "DRF-3318420",
+    kind: "B",
+    veh: VEH,
+    mask: MASK,
+    insFirst: "Rohan",
+    mobile: "9900055443",
+    role: "Friend or neighbour",
+    when: "6 Dec, 6:15 PM",
+    garage: "Acko recommended garage",
+  },
   { car: "KA05AB1234", ref: "RPT-2207781", kind: "C", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9731022334", role: "Other", when: "6 Dec, 8:30 PM" },
   { car: "KA05AB1234", ref: "RPT-2210045", kind: "C", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9448099001", role: "Garage", when: "7 Dec, 10:10 AM" },
 ];
@@ -228,15 +284,10 @@ export interface ClaimView {
 }
 
 const mainItems = (stage: number, times?: string[]): [string, string, StepState][] =>
-  MAIN.map((m, i) => [
-    m[0],
-    i < stage ? (times && times[i]) || "Done" : m[1],
-    i < stage ? "done" : i === stage ? "now" : "todo",
-  ]);
+  MAIN.map((m, i) => [m[0], i < stage ? (times && times[i]) || "Done" : m[1], i < stage ? "done" : i === stage ? "now" : "todo"]);
 
 /** "a garage", "someone else", "your friend or neighbour"… for a claim's reporter role. */
-export const reportedBy = (role: string) =>
-  role === "Garage" ? "a garage" : !role || role === "Other" ? "someone else" : `your ${role.toLowerCase()}`;
+export const reportedBy = (role: string) => (role === "Garage" ? "a garage" : !role || role === "Other" ? "someone else" : `your ${role.toLowerCase()}`);
 
 export function claimView(c: Claim, I?: Ins, asOwner = false): ClaimView {
   const v = reporterView(c, I);
@@ -333,7 +384,10 @@ export const roleNote = (m: Mode, h: string) =>
   })[m];
 
 /* ---------- validation & formatting ---------- */
-export const normCar = (s: string) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+export const normCar = (s: string) =>
+  String(s || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
 export const carOk = (s: string) => /^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{4}$/.test(normCar(s));
 export const fmtCar = (s: string) => {
   const c = normCar(s);

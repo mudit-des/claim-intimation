@@ -13,8 +13,8 @@ import { TextInput } from "@acko/text-input";
 import { Textarea } from "@acko/textarea";
 import { Accordion, AccordionItem } from "@acko/accordion";
 import { ArrowRight, Messages, Notification, Refresh } from "@acko/icons";
-import { D, curIns, stepOf, useDemo, type State } from "./store";
-import { GSEL, REASONS, SC, SCENARIO_GROUPS, fmtCar, type Ins, type Kind, type Tone } from "./data";
+import { D, curClaim, curIns, stepOf, useDemo, type State } from "./store";
+import { GSEL, REASONS, SC, SCENARIO_GROUPS, TRACK_OUTCOMES, TRACK_STATES, fmtCar, type Ins, type Kind, type Tone } from "./data";
 import { Icon, KV } from "./ui";
 
 /* ---------------- copy ---------------- */
@@ -24,7 +24,8 @@ const WHY: Partial<Record<State["screen"], string>> = {
     "Today this page is only a phone login for policyholders. It keeps that login and adds three routes for everyone else: file for someone else, report as a garage, and track a claim.",
   ph_home:
     "A logged-in policyholder sees their cars and every claim on them, including ones others reported. Filing here is a direct claim. A number with no policy is pointed to the routes for everyone else.",
-  ob_details: "A mobile number comes first, as on today's claim screen. The code proves the reporter controls the number and keeps the page from being used for spam.",
+  ob_details:
+    "A mobile number comes first, as on today's claim screen. The code proves the reporter controls the number and keeps the page from being used for spam.",
   otp: "The code proves the reporter controls the number. It does not make them the policyholder.",
   car: "The captcha stops people probing vehicle numbers. A car with an Acko policy gives us the owner's registered contacts to compare the reporter's number against.",
   ob_rel:
@@ -41,7 +42,11 @@ const WHY: Partial<Record<State["screen"], string>> = {
 
 export const TREATMENT: Record<Kind, { name: string; line: string; tone: "ok" | "amber" | "bad" }> = {
   A: { name: "Direct intimation", line: "The claim is raised now. The owner is told and can deny it, but nothing waits for them.", tone: "ok" },
-  B: { name: "Draft until the owner confirms", line: "The claim is held as a draft. It goes live only when the owner confirms, or Acko verifies on a call.", tone: "amber" },
+  B: {
+    name: "Draft until the owner confirms",
+    line: "The claim is held as a draft. It goes live only when the owner confirms, or Acko verifies on a call.",
+    tone: "amber",
+  },
   C: { name: "Notice only", line: "The reporter only reports. The owner reviews the details, chooses a garage and starts the claim.", tone: "bad" },
 };
 
@@ -76,7 +81,43 @@ export function ControlBar() {
           </Button>
         </div>
       </div>
+      {(SC[st.scn].j === "tr" || st.j === "tr") && <TrackStates />}
     </Card>
+  );
+}
+
+/** Pills to jump between the track-a-claim states. */
+function TrackStates() {
+  const { st, act } = useDemo();
+  const onResult = st.j === "tr" && (st.screen === "tr_claim" || st.screen === "tr_list");
+  const c = st.screen === "tr_claim" ? curClaim(st) : undefined;
+  const res = c ? (st.ins[c.ref]?.result ?? null) : null;
+  const outcome = res === "confirmed" || res === "denied" || res === "fallback" ? res : "waiting";
+  return (
+    <div className="state-pills">
+      <div className="state-row" role="group" aria-label="Who is tracking">
+        <Typography textStyle="label-md-medium" color="secondary" className="state-label">
+          Who is tracking
+        </Typography>
+        <div className="state-chips">
+          {TRACK_STATES.map(([k, l]) => (
+            <Chip key={k} size="sm" label={l} selected={onResult && st.scn === k} onSelect={() => act.trackAs(k)} />
+          ))}
+        </div>
+      </div>
+      {c && c.kind !== "A" && (
+        <div className="state-row" role="group" aria-label="Owner's response">
+          <Typography textStyle="label-md-medium" color="secondary" className="state-label">
+            Owner's response
+          </Typography>
+          <div className="state-chips">
+            {TRACK_OUTCOMES.map(([k, l]) => (
+              <Chip key={k} size="sm" label={l} selected={outcome === k} onSelect={() => act.trackOutcome(k)} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -121,8 +162,8 @@ function ResultBlock({ I }: { I: Ins }) {
   return (
     <div className="flex flex-col gap-12">
       <Alert variant="warning" title="Acko will call to verify">
-        {I.via === "intimator" ? `${f} told us ${h} cannot verify this online.` : `We could not reach ${h} on the app, WhatsApp, SMS or email.`} Our team calls {f} on{" "}
-        {D(st, "mobile")} and checks the relationship, the accident and the car.
+        {I.via === "intimator" ? `${f} told us ${h} cannot verify this online.` : `We could not reach ${h} on the app, WhatsApp, SMS or email.`} Our team calls{" "}
+        {f} on {D(st, "mobile")} and checks the relationship, the accident and the car.
       </Alert>
       {I.via === "unreachable" && (
         <RadioGroup
@@ -280,8 +321,12 @@ function OwnerScreen() {
   const I = curIns(st);
   const k = st.kind;
   const owner = st.policy?.holder.split(" ")[0] ?? "Rohan";
-  if (st.j === "tr") return <EmptyOwner title="Not part of this scenario" body="Tracking only reads claims that already exist. Run a filing scenario to see the owner's alert." />;
-  if (!k || !I) return <EmptyOwner title="No alerts yet" body={`When someone files a claim for ${owner}'s car, the WhatsApp message and app notification show up here.`} />;
+  if (st.j === "tr")
+    return (
+      <EmptyOwner title="Not part of this scenario" body="Tracking only reads claims that already exist. Run a filing scenario to see the owner's alert." />
+    );
+  if (!k || !I)
+    return <EmptyOwner title="No alerts yet" body={`When someone files a claim for ${owner}'s car, the WhatsApp message and app notification show up here.`} />;
   if (!st.fyi)
     return (
       <EmptyOwner
@@ -345,7 +390,12 @@ function OwnerScreen() {
     B: `${f} wants to raise a claim on your ${car}. Tap to confirm.`,
     C: `${f} reported an accident on your ${car}. Tap to review and choose a garage.`,
   }[k];
-  const banner = k === "A" ? "No action needed. The claim is going ahead." : k === "B" ? "Action needed. The claim waits for you." : "Action needed. Review and choose a garage.";
+  const banner =
+    k === "A"
+      ? "No action needed. The claim is going ahead."
+      : k === "B"
+        ? "Action needed. The claim waits for you."
+        : "Action needed. Review and choose a garage.";
   const showRes = !!I.result;
 
   return (
@@ -527,7 +577,9 @@ function TreatmentCard() {
         <div className="flex flex-col gap-4">
           <Typography textStyle="label-lg-semibold">Not decided yet</Typography>
           <Typography textStyle="label-md-regular" color="secondary">
-            {st.j === "tr" ? "Tracking reads existing claims, so no treatment is decided here." : "Decided once the car is found (step 3) or the relationship is chosen (step 4)."}
+            {st.j === "tr"
+              ? "Tracking reads existing claims, so no treatment is decided here."
+              : "Decided once the car is found (step 3) or the relationship is chosen (step 4)."}
           </Typography>
         </div>
       </div>
@@ -592,8 +644,8 @@ export function LogicPanel() {
           </AccordionItem>
           <AccordionItem value="garage" title="How a garage reaches the garage link">
             <Typography textStyle="body-sm-regular" color="secondary">
-              Garages get an SMS: "Report a customer's car claim from your garage. Open acko.com/claims/garage and enter your registration ID." They can also find it
-              from the claims page. Either way, a garage is an unverified actor.
+              Garages get an SMS: "Report a customer's car claim from your garage. Open acko.com/claims/garage and enter your registration ID." They can also
+              find it from the claims page. Either way, a garage is an unverified actor.
             </Typography>
           </AccordionItem>
         </Accordion>

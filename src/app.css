@@ -430,3 +430,19 @@ label {
   }
 }
 
+
+/* ---------- dashboard state pills ---------- */
+@layer components {
+  .state-pills {
+    @apply flex flex-col gap-12 px-16 pb-16 md:px-20 md:pb-20;
+  }
+  .state-row {
+    @apply flex flex-col gap-8 md:flex-row md:items-center md:gap-16;
+  }
+  .state-label {
+    @apply shrink-0 md:w-120;
+  }
+  .state-chips {
+    @apply flex flex-wrap gap-8;
+  }
+}

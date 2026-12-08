@@ -31,6 +31,7 @@ import {
   type Kind,
   type Policy,
   type Tone,
+  type TrackOutcome,
 } from "./data";
 
 export type ScreenId =
@@ -614,6 +615,26 @@ function makeActions(update: (fn: (s: State) => void) => void) {
         const I = (s.ins[ref] ??= newIns(s, c.kind));
         Object.assign(I, { result: x === "confirm" ? "confirmed" : "denied", via: null });
         T(s, "Policyholder decision", x === "confirm" ? `Confirmed ${ref}` : `Denied ${ref}`, x === "confirm" ? "ok" : "bad");
+      }),
+    /** Dashboard pill: jump straight to what this person sees after logging in to track. */
+    trackAs: (key: string) =>
+      update((s) => {
+        s.scn = key;
+        startScenarioOn(s);
+        s.d.mobile = SC[key].mobile;
+        next.tr_phone!(s);
+        s.d.otp = DEMO_OTP;
+        next.otp!(s);
+        fill.tr_list!(s);
+        if (D(s, "trsel")) next.tr_list!(s);
+      }),
+    /** Dashboard pill: set the owner's response on the claim being tracked. */
+    trackOutcome: (x: TrackOutcome) =>
+      update((s) => {
+        const c = curClaim(s);
+        if (!c) return;
+        const I = (s.ins[c.ref] ??= newIns(s, c.kind));
+        Object.assign(I, { result: x === "waiting" ? null : x, via: null });
       }),
     startScenario: () => update(startScenarioOn),
     restart: () => update(fullReset),
