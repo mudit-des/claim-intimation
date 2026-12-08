@@ -35,7 +35,7 @@ import {
   Verify,
 } from "@acko/icons";
 import { ChoiceCard, DemoHint, FieldCard, FlowScreen, Icon, KV, NextSteps, ReporterOnly, Timeline } from "./ui";
-import { D, canContinue, claimsFor, curClaim, curIns, isFound, useDemo, viewOf, type State } from "./store";
+import { D, canContinue, claimsAll, claimsFor, claimsOnCar, curClaim, curIns, isFound, policiesFor, useDemo, viewOf, type State } from "./store";
 import {
   FAMILY,
   POLICIES,
@@ -47,6 +47,7 @@ import {
   idPh,
   idRx,
   maskMobile,
+  reportedBy,
   roleNote,
   type IdType,
 } from "./data";
@@ -126,6 +127,7 @@ function Entry() {
           </Typography>
         </div>
         <MobileField k="lmobile" />
+        <DemoHint>Try 9845012345 (Rohan, active policy) or 9900011122 (Priya, policy ended). Any other number has no policy.</DemoHint>
         <Button type="submit" fullWidth disabled={!canContinue(st)}>
           Log in
         </Button>
@@ -142,12 +144,101 @@ function Entry() {
   );
 }
 
-function Login() {
+/* ---------------- logged-in policyholder ---------------- */
+function PhClaimRow({ refId }: { refId: string }) {
+  const { st, act } = useDemo();
+  const c = claimsAll(st).find((k) => k.ref === refId)!;
+  const v = viewOf(st, c);
+  const mine = c.mobile === D(st, "lmobile");
   return (
-    <FlowScreen title="Your claims as a policyholder" cta="Back to the claims page" ctaDisabled={false}>
-      <Alert variant="info" title="Current FNOL for logged-in users">
-        Not rebuilt in this prototype. Policyholders with the policy on their Acko account continue in the existing app and website flow.
-      </Alert>
+    <Card variant="primary" onTap={() => act.phOpen(c.ref)} semanticLabel={`Open claim ${c.ref}`}>
+      <div className="flex items-center gap-12 p-16">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <div className="flex items-center gap-8">
+            <Typography textStyle="label-lg-semibold">{v.head}</Typography>
+          </div>
+          <Typography textStyle="label-md-regular" color="secondary">
+            {`${c.ref} · ${mine ? "Reported by you" : `Reported by ${reportedBy(c.role)}`} · ${c.when}`}
+          </Typography>
+        </div>
+        {v.mode === "decide" && (
+          <Badge color="orange" size="sm">
+            Needs you
+          </Badge>
+        )}
+        <Icon size={16}>
+          <ChevronRight aria-hidden="true" />
+        </Icon>
+      </div>
+    </Card>
+  );
+}
+
+function PhHome() {
+  const { st, act } = useDemo();
+  const pols = policiesFor(st);
+  if (!pols.length)
+    return (
+      <FlowScreen title="No policy on this number" sub={`We could not find an ACKO car policy for ${maskMobile(D(st, "lmobile"))}.`}>
+        <Alert variant="info">You do not need a policy to file for someone else's car, report as a garage or track a claim you raised.</Alert>
+        <div className="flex flex-col gap-12">
+          <RouteCard icon={<Profile aria-hidden="true" />} title="File a claim for someone else" desc="Family, a friend or anyone with the car" onTap={() => act.journey("ob")} />
+          <RouteCard icon={<Garage aria-hidden="true" />} title="Report as a garage" desc="Report a customer's car" onTap={() => act.journey("g")} />
+          <RouteCard icon={<Tracking aria-hidden="true" />} title="Track a claim" desc="Claims you raised or follow" onTap={() => act.journey("tr")} />
+        </div>
+      </FlowScreen>
+    );
+  const first = pols[0][1].holder.split(" ")[0];
+  return (
+    <FlowScreen title={`Hi ${first}`} sub="Your cars and the claims on them.">
+      <div className="flex flex-col gap-12">
+        <Typography textStyle="label-lg-semibold" as="h2">
+          Your cars
+        </Typography>
+        {pols.map(([car, p]) => (
+          <Card key={car} variant="primary">
+            <div className="flex flex-col gap-16 p-16">
+              <div className="flex items-center gap-12">
+                <span className="icon-tile">
+                  <Icon size={24}>
+                    <Car aria-hidden="true" />
+                  </Icon>
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-8">
+                  <Typography textStyle="label-lg-semibold">{p.make}</Typography>
+                  <span className="plate whitespace-nowrap">{fmtCar(car)}</span>
+                  <Badge color={p.status === "active" ? "green" : "orange"} size="sm">
+                    {p.status === "active" ? `Active till ${p.until}` : `Ended ${p.until}`}
+                  </Badge>
+                </div>
+              </div>
+              <Button fullWidth onClick={() => act.phFile(car)}>
+                File a claim
+              </Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+      {pols.map(([car, p]) => {
+        const list = claimsOnCar(st, car);
+        return (
+          <div key={car} className="flex flex-col gap-12">
+            <Typography textStyle="label-lg-semibold" as="h2">
+              {`Claims on your ${p.make}`}
+            </Typography>
+            {list.length ? (
+              list
+                .slice()
+                .reverse()
+                .map((c) => <PhClaimRow key={c.ref} refId={c.ref} />)
+            ) : (
+              <Typography textStyle="body-sm-regular" color="secondary">
+                No claims on this car yet.
+              </Typography>
+            )}
+          </div>
+        );
+      })}
     </FlowScreen>
   );
 }
@@ -597,7 +688,7 @@ function Done() {
     ],
   };
   return (
-    <FlowScreen header={false} cta="Start another demo" ctaDisabled={false}>
+    <FlowScreen header={false} cta={st.j === "ph" ? "Back to your claims" : "Start another demo"} ctaDisabled={false}>
       <div className="flex flex-col items-center gap-12 pt-24 text-center">
         <HeroIcon tone={k === "A" ? "ok" : "amber"} />
         <Typography textStyle="heading-lg" as="h1" align="center">
@@ -624,7 +715,7 @@ function Done() {
             rows={[
               ["Vehicle", `${p.make} · ${fmtCar(D(st, "car"))}`],
               ["Reported by", `${st.j === "g" ? D(st, "reporter") : D(st, "name")}${D(st, "role") ? `, ${D(st, "role")}` : ""}`],
-              ["Car is", `${D(st, "where") === "garage" ? "At the garage" : "With the reporter"}, ${D(st, "loc")}`],
+              ["Car is", `${D(st, "where") === "garage" ? "At the garage" : st.j === "ph" ? "With you" : "With the reporter"}, ${D(st, "loc")}`],
               ...(k === "C" ? [] : ([["Garage", D(st, "gsel")]] as [string, string][])),
             ]}
           />
@@ -695,15 +786,15 @@ function TrackClaim() {
   const c = curClaim(st)!;
   const v = viewOf(st, c);
   const m = v.mode;
-  const showGarage = m === "proxy" || m === "observer" || c.kind === "B";
-  const tone = m === "closed" ? "bad" : m === "waiting" || m === "report" ? "amber" : "ok";
+  const showGarage = m === "proxy" || m === "observer" || m === "owner" || c.kind === "B";
+  const tone = m === "closed" ? "bad" : m === "waiting" || m === "report" || m === "decide" ? "amber" : "ok";
   return (
     <FlowScreen>
       <div className="flex items-center justify-between gap-12">
         <Typography textStyle="heading-lg" as="h1">
           Claim status
         </Typography>
-        <Badge color={m === "proxy" ? "green" : "purple"} size="md">
+        <Badge color={m === "proxy" || m === "owner" ? "green" : "purple"} size="md">
           {ROLE[m]}
         </Badge>
       </div>
@@ -721,7 +812,7 @@ function TrackClaim() {
             rows={[
               ["Vehicle", c.veh],
               ["Claim", c.ref],
-              ["Insured", c.mask],
+              ["Insured", m === "owner" || m === "decide" || st.j === "ph" ? "You" : c.mask],
               ...(showGarage ? ([["Garage", c.garage || "To be chosen"]] as [string, string][]) : []),
             ]}
           />
@@ -729,8 +820,24 @@ function TrackClaim() {
           <Progress value={v.pct} label="Your claim progress" showLabel={false} size="sm" />
         </div>
       </Card>
-      {m !== "closed" && <Alert variant={m === "proxy" ? "success" : "info"}>{roleNote(m, c.insFirst)}</Alert>}
-      {m === "proxy" && (v.stage || 0) <= 1 && (
+      {m !== "closed" && <Alert variant={m === "proxy" || m === "owner" ? "success" : "info"}>{roleNote(m, c.insFirst)}</Alert>}
+      {m === "decide" && (
+        <Card variant="primary">
+          <div className="flex flex-col gap-16 p-20">
+            <Typography textStyle="label-lg-semibold">
+              {c.kind === "B" ? "Is this claim right?" : "Check the details and choose where the car is repaired."}
+            </Typography>
+            {c.kind === "C" && <KV rows={[["Garage", "Acko recommended garage, free pickup and drop"]]} />}
+            <div className="grid grid-cols-1 gap-12 sm:grid-cols-2">
+              <Button onClick={() => act.phDecide(c.ref, "confirm")}>{c.kind === "B" ? "Confirm claim" : "Confirm and start claim"}</Button>
+              <Button variant="secondary" onClick={() => act.phDecide(c.ref, "deny")}>
+                This is not right, deny
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
+      {(m === "proxy" || m === "owner") && (v.stage || 0) <= 1 && (
         <Card variant="primary">
           <div className="flex flex-col gap-16 p-20">
             <Typography textStyle="label-lg-semibold">Schedule car pickup to help us process the claim.</Typography>
@@ -762,7 +869,7 @@ function TrackClaim() {
 const SCREENS: Record<State["screen"], () => React.JSX.Element> = {
   home: AckoHome,
   entry: Entry,
-  login: Login,
+  ph_home: PhHome,
   ob_details: ObDetails,
   otp: Otp,
   car: CarScreen,
@@ -781,12 +888,12 @@ export function urlFor(st: State) {
   const map: Partial<Record<State["screen"], string>> = {
     home: "acko.com",
     entry: "acko.com/authn/v1/signin",
-    login: "acko.com/claims",
+    ph_home: "acko.com/myaccount/claims",
     tr_phone: "acko.com/track-claim",
     tr_list: "acko.com/track-claim",
     tr_claim: "acko.com/track-claim",
   };
-  return map[st.screen] ?? (st.j === "g" ? "acko.com/claims/garage" : st.j === "ob" ? "acko.com/claims/file-for-someone-else" : "acko.com");
+  return map[st.screen] ?? (st.j === "ph" ? "acko.com/myaccount/claims" : st.j === "g" ? "acko.com/claims/garage" : st.j === "ob" ? "acko.com/claims/file-for-someone-else" : "acko.com");
 }
 
 export function JourneyScreen() {

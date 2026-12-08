@@ -1,7 +1,7 @@
 /* Sample data and pure helpers for the claim intimation demo.
    Ported from the reference prototype (claim-intimation-demo.html). */
 
-export type Journey = "ob" | "g" | "tr";
+export type Journey = "ob" | "g" | "tr" | "ph";
 export type Kind = "A" | "B" | "C";
 export type Tone = "ok" | "amber" | "bad" | "";
 
@@ -125,8 +125,12 @@ export const SC: Record<string, Scenario> = {
   T3: { j: "tr", l: "Friend, waiting for the insured (B)", mobile: "9900055443" },
   T4: { j: "tr", l: "Tow operator, report only (C)", mobile: "9731022334" },
   T5: { j: "tr", l: "A number with no claims", mobile: "9000000000" },
+  P1: { j: "ph", l: "Rohan logs in and files a claim (A)", mobile: "9845012345", car: "KA05AB1234" },
+  P2: { j: "ph", l: "Priya logs in, her policy has ended", mobile: "9900011122", car: "KA01MX9087" },
+  P3: { j: "ph", l: "A number with no policy tries to log in", mobile: "9886077001" },
 };
 export const SCENARIO_GROUPS: [string, string[]][] = [
+  ["Policyholder, logged in", ["P1", "P2", "P3"]],
   ["Filing for someone else", ["S1", "S2", "S3", "S4"]],
   ["Garage link", ["G1", "G2"]],
   ["Track a claim", ["T1", "T2", "T3", "T4", "T5"]],
@@ -134,6 +138,8 @@ export const SCENARIO_GROUPS: [string, string[]][] = [
 
 export interface Claim {
   ref: string;
+  /** Registration number, normalised (KA05AB1234). */
+  car: string;
   kind: Kind;
   veh: string;
   mask: string;
@@ -150,11 +156,11 @@ export interface Claim {
 const VEH = "Tata Punch · KA 05 AB 1234";
 const MASK = "Ro••• Sh•••••";
 export const SEEDS: Claim[] = [
-  { ref: "CLM-4821903", kind: "A", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9886077001", role: "Son or daughter", delegate: "yes", stage: 2, when: "3 Dec, 11:00 AM", times: ["3 Dec, 11:20 AM", "5 Dec, 2:00 PM"], garage: "Sri Venkateshwara Motors, Peenya" },
-  { ref: "CLM-4825310", kind: "A", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9811122233", role: "Parent", delegate: "no", stage: 1, when: "6 Dec, 9:40 AM", times: ["6 Dec, 10:05 AM"], garage: "Acko recommended garage" },
-  { ref: "DRF-3318420", kind: "B", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9900055443", role: "Friend or neighbour", when: "6 Dec, 6:15 PM", garage: "Acko recommended garage" },
-  { ref: "RPT-2207781", kind: "C", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9731022334", role: "Other", when: "6 Dec, 8:30 PM" },
-  { ref: "RPT-2210045", kind: "C", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9448099001", role: "Garage", when: "7 Dec, 10:10 AM" },
+  { car: "KA05AB1234", ref: "CLM-4821903", kind: "A", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9886077001", role: "Son or daughter", delegate: "yes", stage: 2, when: "3 Dec, 11:00 AM", times: ["3 Dec, 11:20 AM", "5 Dec, 2:00 PM"], garage: "Sri Venkateshwara Motors, Peenya" },
+  { car: "KA05AB1234", ref: "CLM-4825310", kind: "A", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9811122233", role: "Parent", delegate: "no", stage: 1, when: "6 Dec, 9:40 AM", times: ["6 Dec, 10:05 AM"], garage: "Acko recommended garage" },
+  { car: "KA05AB1234", ref: "DRF-3318420", kind: "B", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9900055443", role: "Friend or neighbour", when: "6 Dec, 6:15 PM", garage: "Acko recommended garage" },
+  { car: "KA05AB1234", ref: "RPT-2207781", kind: "C", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9731022334", role: "Other", when: "6 Dec, 8:30 PM" },
+  { car: "KA05AB1234", ref: "RPT-2210045", kind: "C", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9448099001", role: "Garage", when: "7 Dec, 10:10 AM" },
 ];
 
 const MAIN: [string, string][] = [
@@ -209,7 +215,9 @@ export interface Ins {
 
 /* ---------- claim status (track page) ---------- */
 export type StepState = "done" | "now" | "todo";
-export type Mode = "proxy" | "observer" | "waiting" | "report" | "closed";
+/** owner: the policyholder on a live claim. decide: the policyholder on a
+    claim someone else reported that waits for them. */
+export type Mode = "proxy" | "observer" | "waiting" | "report" | "closed" | "owner" | "decide";
 export interface ClaimView {
   mode: Mode;
   head: string;
@@ -226,7 +234,23 @@ const mainItems = (stage: number, times?: string[]): [string, string, StepState]
     i < stage ? "done" : i === stage ? "now" : "todo",
   ]);
 
-export function claimView(c: Claim, I?: Ins): ClaimView {
+/** "a garage", "someone else", "your friend or neighbour"… for a claim's reporter role. */
+export const reportedBy = (role: string) =>
+  role === "Garage" ? "a garage" : !role || role === "Other" ? "someone else" : `your ${role.toLowerCase()}`;
+
+export function claimView(c: Claim, I?: Ins, asOwner = false): ClaimView {
+  const v = reporterView(c, I);
+  if (!asOwner) return v;
+  if (v.mode === "closed") return { ...v, sub: I?.via === "call" ? "Acko could not verify this claim." : "You denied this claim." };
+  if (v.mode === "proxy" || v.mode === "observer") return { ...v, mode: "owner" };
+  const who = reportedBy(c.role);
+  if (I?.result === "fallback") return { ...v, mode: "decide", head: "Acko is verifying with the reporter", sub: `You can still confirm or deny it here.` };
+  return c.kind === "B"
+    ? { ...v, mode: "decide", head: "Waiting for you to confirm", sub: `Reported by ${who}. It becomes a claim once you confirm.` }
+    : { ...v, mode: "decide", head: "Review and choose a garage", sub: `Reported by ${who}. Check the details and choose a garage to start the claim.` };
+}
+
+function reporterView(c: Claim, I?: Ins): ClaimView {
   const h = c.insFirst;
   const when = c.when || "Just now";
   let k = c.kind;
@@ -294,6 +318,8 @@ export const ROLE: Record<Mode, string> = {
   waiting: "Reporter",
   report: "Reporter",
   closed: "Reporter",
+  owner: "Policyholder",
+  decide: "Policyholder",
 };
 export const roleNote = (m: Mode, h: string) =>
   ({
@@ -302,6 +328,8 @@ export const roleNote = (m: Mode, h: string) =>
     waiting: `You reported this claim. It waits for ${h}.`,
     report: `You reported this. You can follow progress only; the details stay with ${h}.`,
     closed: "You reported this claim.",
+    owner: "This is your policy. You make the decisions on this claim.",
+    decide: "Only you can start this claim. Nothing happens until you decide.",
   })[m];
 
 /* ---------- validation & formatting ---------- */

@@ -22,7 +22,8 @@ const WHY: Partial<Record<State["screen"], string>> = {
   home: "The homepage is unchanged. The Claims button at the top right is the existing entry to claims.",
   entry:
     "Today this page is only a phone login for policyholders. It keeps that login and adds three routes for everyone else: file for someone else, report as a garage, and track a claim.",
-  login: "Logged-in policyholders keep the current FNOL, which is outside this prototype.",
+  ph_home:
+    "A logged-in policyholder sees their cars and every claim on them, including ones others reported. Filing here is a direct claim. A number with no policy is pointed to the routes for everyone else.",
   ob_details: "A mobile number comes first, as on today's claim screen. The code proves the reporter controls the number and keeps the page from being used for spam.",
   otp: "The code proves the reporter controls the number. It does not make them the policyholder.",
   car: "The captcha stops people probing vehicle numbers. A car with an Acko policy gives us the owner's registered contacts to compare the reporter's number against.",
@@ -56,7 +57,7 @@ export function ControlBar() {
   const options = SCENARIO_GROUPS.flatMap(([g, keys]) => keys.map((k) => ({ value: k, label: `${g}: ${SC[k].l}` })));
   const step = stepOf(st);
   const finished = st.screen === "done" || st.screen === "tr_claim";
-  const notStarted = st.screen === "home" || st.screen === "entry" || st.screen === "login" || st.j !== SC[st.scn].j;
+  const notStarted = st.screen === "home" || (st.screen === "entry" && SC[st.scn].j !== "ph") || st.j !== SC[st.scn].j;
   return (
     <Card variant="primary">
       <div className="control-bar">
@@ -282,7 +283,16 @@ function OwnerScreen() {
   if (st.j === "tr") return <EmptyOwner title="Not part of this scenario" body="Tracking only reads claims that already exist. Run a filing scenario to see the owner's alert." />;
   if (!k || !I) return <EmptyOwner title="No alerts yet" body={`When someone files a claim for ${owner}'s car, the WhatsApp message and app notification show up here.`} />;
   if (!st.fyi)
-    return <EmptyOwner title="Nothing to confirm" body={`${owner} filed this from the registered number, so the confirmation goes to their own contact. Try the son or friend scenario.`} />;
+    return (
+      <EmptyOwner
+        title="Nothing to confirm"
+        body={
+          st.j === "ph"
+            ? `${owner} filed this while logged in, so there is nothing to confirm. Try the son or friend scenario.`
+            : `${owner} filed this from the registered number, so the confirmation goes to their own contact. Try the son or friend scenario.`
+        }
+      />
+    );
 
   const { insName: h, repFirst: f, repLabel: who } = namesOf(st);
   const p = st.policy!;

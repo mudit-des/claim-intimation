@@ -36,7 +36,7 @@ import {
 export type ScreenId =
   | "home"
   | "entry"
-  | "login"
+  | "ph_home"
   | "ob_details"
   | "otp"
   | "car"
@@ -130,7 +130,10 @@ export const claimsAll = (s: State) => SEEDS.concat(s.claims);
 export const claimsFor = (s: State, m: string) => claimsAll(s).filter((c) => c.mobile === m);
 export const curClaim = (s: State) => claimsAll(s).find((c) => c.ref === D(s, "trsel"));
 export const curIns = (s: State): Ins | undefined => s.ins[D(s, "ref")];
-export const viewOf = (s: State, c: Claim) => claimView(c, s.ins[c.ref]);
+export const viewOf = (s: State, c: Claim) => claimView(c, s.ins[c.ref], s.j === "ph");
+/** Policies whose registered number is the logged-in number. */
+export const policiesFor = (s: State) => Object.entries(POLICIES).filter(([, p]) => p.phones.includes(D(s, "lmobile")));
+export const claimsOnCar = (s: State, car: string) => claimsAll(s).filter((c) => c.car === car);
 
 /* ---------- validation per screen ---------- */
 export const ok: Partial<Record<ScreenId, (s: State) => boolean>> = {
@@ -153,15 +156,16 @@ export const ok: Partial<Record<ScreenId, (s: State) => boolean>> = {
   inputs: () => true,
   tr_phone: (s) => mobOk(D(s, "mobile")),
   tr_list: (s) => !!D(s, "trsel"),
+  ph_home: (s) => policiesFor(s).length > 0,
 };
 export const isFound = (s: State) => D(s, "carResult") === "found" || D(s, "carResult") === "expired";
 export const canContinue = (s: State) => (ok[s.screen] ? ok[s.screen]!(s) : true);
 
 /* ---------- step outcome ---------- */
-const newIns = (s: State): Ins => ({
+const newIns = (s: State, kind = s.kind): Ins => ({
   tab: "wa",
   view: "msg",
-  delegate: s.kind === "A" ? "yes" : null,
+  delegate: kind === "A" ? "yes" : null,
   inform: "both",
   result: null,
   reason: "",
@@ -194,6 +198,7 @@ function finish(s: State, kind: Kind) {
         ["Vehicle", `${veh}. ${car}.`],
         ["Garage", D(s, "gsel")],
         ["Insured alert", s.fyi ? "Notice only on app, SMS, WhatsApp, email. Can review or deny. The claim proceeds without a response." : "None, reporter is the insured"],
+        ...(s.j === "ph" ? ([["Channel", "Logged in as the policyholder (existing FNOL)"]] as [string, string][]) : []),
       ],
     };
   else if (kind === "B")
@@ -227,6 +232,7 @@ function finish(s: State, kind: Kind) {
     };
   s.ins[s.d.ref] = newIns(s);
   s.claims.push({
+    car: normCar(D(s, "car")),
     ref: s.d.ref,
     kind,
     veh: `${p.make} · ${fmtCar(D(s, "car"))}`,
@@ -240,13 +246,40 @@ function finish(s: State, kind: Kind) {
   go(s, "done");
 }
 
+/** Logged-in policyholder files a claim on one of their cars: a verified
+    actor, so it is a direct claim (treatment A) with no alert to anyone. */
+function phFile(s: State, car: string) {
+  const p = POLICIES[car];
+  if (!p) return;
+  const active = p.status === "active";
+  s.policy = p;
+  Object.assign(s.d, { car, phcar: car, mobile: D(s, "lmobile"), name: p.holder, role: "", carResult: active ? "found" : "expired" });
+  s.treat = "A";
+  s.fyi = false;
+  seedInputs(s);
+  T(s, "Vehicle", `${p.make}, ${fmtCar(car)}`);
+  T(s, "Policy", active ? `Active until ${p.until}` : `Ended ${p.until}, flagged for admissibility`, active ? "ok" : "amber");
+  T(s, "Class", "Verified actor (logged-in policyholder)", "ok");
+  T(s, "Treatment", "A. Direct intimation", "ok");
+  T(s, "Table row", "1");
+  go(s, "inputs");
+}
+
 /* ---------- primary action per screen ---------- */
 const next: Partial<Record<ScreenId, (s: State) => void>> = {
-  entry: (s) => go(s, "login"),
-  login: (s) => {
-    s.hist = ["home"];
-    go(s, "entry", true);
+  entry: (s) => {
+    const m = D(s, "lmobile");
+    if (s.j !== "ph") {
+      resetJourney(s, "ph");
+      s.d.lmobile = m;
+      s.hist = ["home"];
+    }
+    s.otpFor = m;
+    s.otpNext = "ph_home";
+    T(s, "Login number", m);
+    go(s, "otp");
   },
+  ph_home: (s) => phFile(s, D(s, "phcar") || policiesFor(s)[0][0]),
   ob_details: (s) => {
     s.otpFor = D(s, "mobile");
     s.otpNext = "car";
@@ -261,6 +294,14 @@ const next: Partial<Record<ScreenId, (s: State) => void>> = {
     s.err = null;
     s.d.otp = "";
     T(s, "Number check", "Mobile verified by code", "ok");
+    if (s.otpNext === "ph_home") {
+      const pols = policiesFor(s);
+      T(s, "Policies on number", pols.length ? pols.map(([c, p]) => `${p.make}, ${fmtCar(c)}`).join("; ") : "None", pols.length ? "ok" : "amber");
+      if (!pols.length) T(s, "Route", "Not a policyholder, shown the routes for everyone else", "amber");
+      go(s, "ph_home");
+      s.hist = ["home", "entry"];
+      return;
+    }
     go(s, s.otpNext);
   },
   car: (s) => {
@@ -400,11 +441,20 @@ const next: Partial<Record<ScreenId, (s: State) => void>> = {
     T(s, "Role on claim", v.mode[0].toUpperCase() + v.mode.slice(1), v.mode === "proxy" ? "ok" : "amber");
     go(s, "tr_claim");
   },
-  done: (s) => fullReset(s),
+  done: (s) => {
+    if (s.j !== "ph") return fullReset(s);
+    s.hist = ["home", "entry"];
+    go(s, "ph_home", true);
+  },
 };
 
 /* ---------- demo "fill this step" ---------- */
 const fill: Partial<Record<ScreenId, (s: State) => void>> = {
+  entry: (s) => (s.d.lmobile = SC[s.scn].mobile),
+  ph_home: (s) => {
+    const c = SC[s.scn].car;
+    if (c && policiesFor(s).some(([k]) => k === c)) s.d.phcar = c;
+  },
   ob_details: (s) => (s.d.mobile = SC[s.scn].mobile),
   otp: (s) => (s.d.otp = DEMO_OTP),
   car: (s) => {
@@ -435,6 +485,11 @@ const fill: Partial<Record<ScreenId, (s: State) => void>> = {
   },
 };
 
+/** Sample answers for Skip when the chosen demo scenario is for another route. */
+const SAMPLE_FOR: Record<Journey, string> = { ob: "S2", g: "G1", tr: "T1", ph: "P1" };
+const SKIP_DONE: ScreenId[] = ["home", "done", "tr_claim"];
+export const canSkip = (s: State) => !!s.j && !SKIP_DONE.includes(s.screen) && !!next[s.screen] && (s.screen !== "ph_home" || policiesFor(s).length > 0);
+
 function resetJourney(s: State, j: Journey) {
   Object.assign(s, {
     j,
@@ -452,20 +507,30 @@ function resetJourney(s: State, j: Journey) {
     relSheet: false,
     trPick: false,
   });
-  T(s, "Channel", j === "g" ? "Garage link (direct channel)" : j === "tr" ? "Website, track a claim (outside login)" : "Website, file for someone else (direct channel)");
+  T(
+    s,
+    "Channel",
+    j === "g"
+      ? "Garage link (direct channel)"
+      : j === "tr"
+        ? "Website, track a claim (outside login)"
+        : j === "ph"
+          ? "Website, logged in as policyholder"
+          : "Website, file for someone else (direct channel)",
+  );
 }
 
 function fullReset(s: State) {
   Object.assign(s, { ...initial, scn: s.scn, claims: s.claims, ins: s.ins, hist: [], trace: [], d: {} });
 }
 
-const firstScreen = (j: Journey): ScreenId => (j === "ob" ? "ob_details" : j === "tr" ? "tr_phone" : "g_gst");
+const firstScreen = (j: Journey): ScreenId => (j === "ob" ? "ob_details" : j === "tr" ? "tr_phone" : j === "ph" ? "entry" : "g_gst");
 
 function startScenarioOn(s: State) {
   const sc = SC[s.scn];
   resetJourney(s, sc.j);
   s.screen = firstScreen(sc.j);
-  s.hist = ["home", "entry"];
+  s.hist = sc.j === "ph" ? ["home"] : ["home", "entry"];
 }
 
 /** Step position for the current journey, for the progress label. */
@@ -473,6 +538,7 @@ export const STEPS: Record<Journey, Partial<Record<ScreenId, number>> & { total:
   tr: { tr_phone: 1, otp: 2, tr_list: 3, total: 3 },
   ob: { ob_details: 1, otp: 2, car: 3, ob_rel: 4, inputs: 5, total: 5 },
   g: { g_gst: 1, contacts: 2, gnew: 2, otp: 3, car: 4, inputs: 5, total: 5 },
+  ph: { otp: 1, ph_home: 2, inputs: 3, total: 3 },
 };
 export const stepOf = (s: State) => {
   const m = s.j ? STEPS[s.j] : null;
@@ -504,9 +570,8 @@ function makeActions(update: (fn: (s: State) => void) => void) {
       update((s) => {
         next[s.screen]?.(s);
       }),
-    journey: (j: Journey | "login") =>
+    journey: (j: Journey) =>
       update((s) => {
-        if (j === "login") return go(s, "login");
         resetJourney(s, j);
         go(s, firstScreen(j));
       }),
@@ -533,6 +598,22 @@ function makeActions(update: (fn: (s: State) => void) => void) {
         s.d.trsel = D(s, "ref");
         go(s, "tr_claim");
       }),
+    phFile: (car: string) => update((s) => phFile(s, car)),
+    phOpen: (ref: string) =>
+      update((s) => {
+        s.d.trsel = ref;
+        T(s, "Claim", ref);
+        go(s, "tr_claim");
+      }),
+    /** The logged-in policyholder confirms or denies a claim someone else reported. */
+    phDecide: (ref: string, x: "confirm" | "deny") =>
+      update((s) => {
+        const c = claimsAll(s).find((k) => k.ref === ref);
+        if (!c) return;
+        const I = (s.ins[ref] ??= newIns(s, c.kind));
+        Object.assign(I, { result: x === "confirm" ? "confirmed" : "denied", via: null });
+        T(s, "Policyholder decision", x === "confirm" ? `Confirmed ${ref}` : `Denied ${ref}`, x === "confirm" ? "ok" : "bad");
+      }),
     startScenario: () => update(startScenarioOn),
     restart: () => update(fullReset),
     pickScenario: (k: string) =>
@@ -544,7 +625,7 @@ function makeActions(update: (fn: (s: State) => void) => void) {
       update((s) => {
         // Not yet in the chosen scenario's journey (homepage, entry, login, or
         // a different journey): jump to its first screen and fill that.
-        if (s.j !== SC[s.scn].j || s.screen === "home" || s.screen === "entry" || s.screen === "login") {
+        if (s.j !== SC[s.scn].j || s.screen === "home" || (s.screen === "entry" && SC[s.scn].j !== "ph")) {
           startScenarioOn(s);
           if (cont) return; // "Start scenario" opens step 1 so every screen is seen
         }
@@ -554,6 +635,24 @@ function makeActions(update: (fn: (s: State) => void) => void) {
         const wasCar = s.screen === "car";
         next[s.screen]?.(s);
         if (wasCar && s.screen === "car" && isFound(s)) next.car!(s);
+      }),
+    /** Skip: fill this step with sample answers and continue. Keeps anything
+        the reporter already chose on the relationship and policy screens. */
+    skip: () =>
+      update((s) => {
+        if (!canSkip(s)) return;
+        const keep = s.scn;
+        if (SC[s.scn].j !== s.j) s.scn = SAMPLE_FOR[s.j!];
+        if (s.screen === "gnew" && !SC[s.scn].gname) s.scn = "G2";
+        const choseRel = s.screen === "ob_rel" && !!D(s, "rel") && D(s, "name").trim().length > 1;
+        if (!choseRel && !(s.screen === "ph_home" && D(s, "phcar"))) fill[s.screen]?.(s);
+        if (s.screen === "entry" && !mobOk(D(s, "lmobile"))) s.d.lmobile = SC.P1.mobile;
+        if (canContinue(s)) {
+          const wasCar = s.screen === "car";
+          next[s.screen]?.(s);
+          if (wasCar && s.screen === "car" && isFound(s)) next.car!(s);
+        }
+        s.scn = keep;
       }),
     ins: (fn: (I: Ins, s: State) => void) =>
       update((s) => {

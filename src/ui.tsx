@@ -6,7 +6,7 @@ import { Button } from "@acko/button";
 import { Card } from "@acko/card";
 import { Progress } from "@acko/progress";
 import { ArrowLeft, Headphone, Lock, Tick } from "@acko/icons";
-import { useDemo, canContinue, stepOf } from "./store";
+import { useDemo, canContinue, canSkip, stepOf } from "./store";
 import type { StepState } from "./data";
 
 /** True in the reporter-only version, where nothing sits beside the phone. */
@@ -34,9 +34,16 @@ export function FlowHeader() {
         <Typography textStyle="label-md-medium" color="secondary" align="center">
           {step ? `Step ${step.n} of ${step.total}` : ""}
         </Typography>
-        <Button variant="link" size="sm" iconLeft={<Headphone aria-hidden="true" />}>
-          Help
-        </Button>
+        <div className="flex items-center gap-12">
+          {canSkip(st) && (
+            <Button variant="link" size="sm" onClick={act.skip} aria-label="Skip this step with sample answers">
+              Skip
+            </Button>
+          )}
+          <Button variant="link" size="sm" iconLeft={<Headphone aria-hidden="true" />}>
+            Help
+          </Button>
+        </div>
       </div>
       {step && <Progress value={step.n} max={step.total} size="sm" aria-label={`Step ${step.n} of ${step.total}`} />}
     </div>
