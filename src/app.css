@@ -38,33 +38,37 @@
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
   }
-  /* Mobile & tablet: one column at a time, picked with the view switch */
-  .stage[data-view="reporter"] > :not(.stage-reporter),
-  .stage[data-view="owner"] > :not(.stage-owner),
-  .stage[data-view="logic"] > :not(.stage-logic) {
+  .stage-side,
+  .stage-owner,
+  .stage-logic {
+    @apply flex min-w-0 flex-col gap-16;
+  }
+  .stage-side {
+    @apply gap-24;
+  }
+  /* Mobile & tablet: one view at a time, picked with the view switch */
+  .stage[data-view="reporter"] .stage-side,
+  .stage[data-view="owner"] :is(.stage-reporter, .stage-logic),
+  .stage[data-view="logic"] :is(.stage-reporter, .stage-owner) {
     display: none;
   }
   @media (min-width: 1024px) {
+    /* Reporter's phone on the left, a right bar with the owner's phone and the logic */
     .stage {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
     }
-    /* Same specificity as the hide rules above, later in source, so it wins */
-    .stage[data-view] > :is(.stage-reporter, .stage-owner, .stage-logic) {
+    .stage[data-view] :is(.stage-reporter, .stage-side, .stage-owner, .stage-logic) {
       display: flex;
       flex-direction: column;
     }
-    .stage-logic {
-      grid-column: 1 / -1;
+    .stage-reporter {
+      position: sticky;
+      top: 96px;
     }
   }
   @media (min-width: 1280px) {
     .stage {
-      grid-template-columns: minmax(0, 400px) minmax(0, 400px) minmax(0, 1fr);
-    }
-    .stage-logic {
-      grid-column: auto;
-      position: sticky;
-      top: 96px;
+      grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
     }
   }
 
@@ -257,6 +261,15 @@
   }
 
   /* ---------- owner's phone ---------- */
+  /* Owner's screen inside the right bar */
+  .owner-view {
+    @apply flex flex-col overflow-y-auto;
+    max-height: 520px;
+    border: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
+    border-radius: var(--radius2xl, 16px);
+    background: var(--surfacePagePrimary);
+    overscroll-behavior: contain;
+  }
   .owner-tabs {
     @apply flex gap-8 px-16 py-12;
     background: var(--surfaceCardDefault);

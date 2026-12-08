@@ -4,7 +4,7 @@ import { Badge } from "@acko/badge";
 import { Chip } from "@acko/chip";
 import { DemoProvider, useDemo } from "./store";
 import { JourneyScreen, urlFor } from "./Journey";
-import { ControlBar, LogicPanel, OwnerControls, OwnerPhone } from "./Guide";
+import { ControlBar, LogicPanel, OwnerPanel } from "./Guide";
 import { Phone } from "./ui";
 
 const LOGO = "https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/ACKO%20logo%20horizontal%20Light%20BG.svg";
@@ -37,13 +37,15 @@ function Stage() {
         <div className="stage-reporter">
           <ReporterPhone />
         </div>
-        <div className="stage-owner flex flex-col gap-16">
-          <OwnerPhone />
-          <OwnerControls />
-        </div>
-        <div className="stage-logic">
-          <LogicPanel />
-        </div>
+        {/* Right bar: what the owner sees, then the logic behind it */}
+        <aside className="stage-side" aria-label="Owner and logic">
+          <div className="stage-owner">
+            <OwnerPanel />
+          </div>
+          <div className="stage-logic">
+            <LogicPanel />
+          </div>
+        </aside>
       </div>
     </div>
   );

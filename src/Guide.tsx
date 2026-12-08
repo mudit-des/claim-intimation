@@ -15,7 +15,7 @@ import { Accordion, AccordionItem } from "@acko/accordion";
 import { ArrowRight, Messages, Notification, Refresh } from "@acko/icons";
 import { D, curIns, stepOf, useDemo, type State } from "./store";
 import { GSEL, REASONS, SC, SCENARIO_GROUPS, fmtCar, type Ins, type Kind, type Tone } from "./data";
-import { Icon, KV, Phone } from "./ui";
+import { Icon, KV } from "./ui";
 
 /* ---------------- copy ---------------- */
 const WHY: Partial<Record<State["screen"], string>> = {
@@ -417,13 +417,28 @@ function OwnerScreen() {
   );
 }
 
-export function OwnerPhone() {
+/** The owner's view as a card in the right bar (the earlier sidebar design). */
+export function OwnerPanel() {
   const { st } = useDemo();
   const owner = st.policy?.holder ?? "Rohan Sharma";
   return (
-    <Phone label="Owner's phone" who={`${owner}, the insured`} tone="neutral" screenKey={`${st.kind}-${curIns(st)?.tab}`}>
-      <OwnerScreen />
-    </Phone>
+    <Card variant="primary">
+      <section className="flex flex-col gap-16 p-20" aria-label="Owner's view">
+        <div className="flex items-center gap-8">
+          <span className="phone-dot phone-dot-neutral" aria-hidden="true" />
+          <Typography textStyle="heading-sm" as="h2">
+            Owner's view
+          </Typography>
+          <Typography textStyle="label-md-regular" color="secondary" truncate className="min-w-0">
+            {owner}, the insured
+          </Typography>
+        </div>
+        <div className="owner-view" key={`${st.kind}-${curIns(st)?.tab}`}>
+          <OwnerScreen />
+        </div>
+        <OwnerControls />
+      </section>
+    </Card>
   );
 }
 
