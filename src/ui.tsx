@@ -36,8 +36,8 @@ export function FlowHeader() {
         </Typography>
         <div className="flex items-center gap-12">
           {canSkip(st) && (
-            <Button variant="link" size="sm" onClick={act.skip} aria-label="Skip to the next step">
-              Skip
+            <Button variant="link" size="sm" onClick={act.skip}>
+              Next step
             </Button>
           )}
           <Button variant="link" size="sm" iconLeft={<Headphone aria-hidden="true" />}>
