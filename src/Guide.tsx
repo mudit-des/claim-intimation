@@ -1,5 +1,6 @@
-/* The demo guide next to the phone: scenario runner, the insured's alert
-   (WhatsApp and app), why this step, decision trace and Step 1 outcome. */
+/* Everything around the reporter's phone: the control bar, the owner's phone
+   (the alert the insured receives) and the "How it's decided" panel. */
+import type { ReactNode } from "react";
 import { Typography } from "@acko/typography";
 import { Button } from "@acko/button";
 import { Card } from "@acko/card";
@@ -11,81 +12,74 @@ import { RadioGroup } from "@acko/radio";
 import { TextInput } from "@acko/text-input";
 import { Textarea } from "@acko/textarea";
 import { Accordion, AccordionItem } from "@acko/accordion";
-import { Notification } from "@acko/icons";
-import { D, curIns, useDemo, type State } from "./store";
+import { ArrowRight, Messages, Notification, Refresh } from "@acko/icons";
+import { D, curIns, stepOf, useDemo, type State } from "./store";
 import { GSEL, REASONS, SC, SCENARIO_GROUPS, fmtCar, type Ins, type Kind, type Tone } from "./data";
-import { Icon, KV } from "./ui";
+import { Icon, KV, Phone } from "./ui";
 
+/* ---------------- copy ---------------- */
 const WHY: Partial<Record<State["screen"], string>> = {
-  home: "The homepage is unchanged. The Claims button at the top right is the existing entry to claims. Sample content only.",
+  home: "The homepage is unchanged. The Claims button at the top right is the existing entry to claims.",
   entry:
-    "Today this page is only a phone login for policyholders. The new version keeps that login and adds three routes for everyone else: file for someone else, report as a garage, and track a claim. Policyholder login is not rebuilt here.",
-  login: "Logged-in policyholders keep the current FNOL, which is outside this demo.",
-  ob_details:
-    "Same entry as the current claim screen: a mobile number first. The code proves the reporter controls the number, and keeps this page from being used for spam.",
+    "Today this page is only a phone login for policyholders. It keeps that login and adds three routes for everyone else: file for someone else, report as a garage, and track a claim.",
+  login: "Logged-in policyholders keep the current FNOL, which is outside this prototype.",
+  ob_details: "A mobile number comes first, as on today's claim screen. The code proves the reporter controls the number and keeps the page from being used for spam.",
   otp: "The code proves the reporter controls the number. It does not make them the policyholder.",
-  car: "The captcha keeps this open page from being used to probe vehicle numbers. A vehicle with an Acko policy gives us the verified actor's registered contacts to compare against.",
+  car: "The captcha stops people probing vehicle numbers. A car with an Acko policy gives us the owner's registered contacts to compare the reporter's number against.",
   ob_rel:
-    "Four plain options, no labels that hint at different treatment. Behind the scenes: self from another number and spouse, children, siblings and parents are deemed verified; cousin or other relative and friend or neighbour are verified with validation; Other is unverified.",
-  g_gst: "A garage link is a direct channel opened behind light checks. The garage introduces itself with a registration ID first; whatever it reports, the treatment is Notice only.",
-  contacts: "The garage is matched to the master, so we offer its known contacts. The reporter is linked to the garage record, and a new contact can be added for this claim.",
-  gnew: "An unknown ID is not a dead end. A small form captures the garage and contact so the report can proceed, and the garage can be reviewed for the master afterwards.",
+    "Four plain options that do not hint at the treatment. Self from another number, spouse, children, siblings and parents are deemed verified. Cousins, friends and neighbours need the owner to confirm. Other is unverified.",
+  g_gst: "The garage introduces itself with a registration ID. Whatever a garage reports, the treatment is notice only.",
+  contacts: "The garage matches our records, so we offer its known contacts. A new contact can be added for this claim.",
+  gnew: "An unknown ID is not a dead end. A short form captures the garage so the report can go ahead, and the garage is reviewed afterwards.",
   inputs:
-    "The reporter gives the same loss and car location inputs as the app FNOL. They are not rebuilt in this demo, so sample answers are shown. Only deemed verified and validated actors also pick the garage; for an unverified actor the insured picks it.",
-  tr_phone:
-    "Track your claim is outside login, for people who are not the policyholder. The mobile number is the key: any claim this number raised, or follows as proxy or observer, is listed after a code.",
-  tr_list: "After the code, every claim linked to this number appears, labelled by role. Proxies can manage, observers can follow, and reporters of a draft or report see progress only.",
-  tr_claim:
-    "The status page follows the current Claim status screen: headline, progress and timeline. A proxy can manage the claim, an observer can only follow it, and a reporter of a draft or report sees progress only.",
+    "The same loss and location questions as the app, reused rather than redesigned. Only deemed verified and validated reporters pick the garage; for anyone else the owner picks it.",
+  tr_phone: "Tracking works without logging in. Any claim this number raised, or follows as proxy or observer, is listed after a code.",
+  tr_list: "Every claim linked to this number, labelled by role.",
+  tr_claim: "A proxy can manage the claim, an observer can follow it, and a reporter of a draft or report sees progress only.",
 };
-const WHY_DONE: Record<Kind, string> = {
-  A: "Deemed verified actors start the claim directly. The insured gets a notice only: the claim proceeds even if they never respond. They can deny it, and can optionally set who makes further decisions and who is kept informed.",
-  B: "Verified with validation: the claim is held as a draft. Only the insured can confirm it. If the insured cannot verify, the reporter says so on this screen with a reason, and Acko calls the reporter to verify the claim manually.",
-  C: "Unverified actors and garages only report the loss. The insured reviews, edits and confirms the details, then chooses the garage.",
+
+export const TREATMENT: Record<Kind, { name: string; line: string; tone: "ok" | "amber" | "bad" }> = {
+  A: { name: "Direct intimation", line: "The claim is raised now. The owner is told and can deny it, but nothing waits for them.", tone: "ok" },
+  B: { name: "Draft until the owner confirms", line: "The claim is held as a draft. It goes live only when the owner confirms, or Acko verifies on a call.", tone: "amber" },
+  C: { name: "Notice only", line: "The reporter only reports. The owner reviews the details, chooses a garage and starts the claim.", tone: "bad" },
 };
-const WHO: [string, string][] = [
-  ["Deemed verified (A)", "Registered number match, self from another number, spouse, son or daughter, brother or sister, parent"],
-  ["Verified with validation (B)", "Cousin or other relative, friend or neighbour"],
-  ["Unverified (C)", "Other, and every garage using the garage link"],
+
+const WHO: [Kind, string, Tone][] = [
+  ["A", "Registered number, self from another number, spouse, son or daughter, brother or sister, parent", "ok"],
+  ["B", "Cousin or other relative, friend or neighbour", "amber"],
+  ["C", "Other, and every garage", "bad"],
 ];
 
-function Panel({ title, children, aside }: { title: string; children: React.ReactNode; aside?: React.ReactNode }) {
+/* ---------------- control bar ---------------- */
+export function ControlBar() {
+  const { st, act } = useDemo();
+  const options = SCENARIO_GROUPS.flatMap(([g, keys]) => keys.map((k) => ({ value: k, label: `${g}: ${SC[k].l}` })));
+  const step = stepOf(st);
+  const finished = st.screen === "done" || st.screen === "tr_claim";
+  const notStarted = st.screen === "home" || st.screen === "entry" || st.screen === "login" || st.j !== SC[st.scn].j;
   return (
     <Card variant="primary">
-      <section className="flex flex-col gap-12 p-20">
-        <div className="flex items-center justify-between gap-12">
-          <Typography textStyle="label-lg-semibold" as="h2">
-            {title}
-          </Typography>
-          {aside}
+      <div className="control-bar">
+        <div className="min-w-0 flex-1">
+          <Dropdown label="Scenario" options={options} value={st.scn} onChange={(v) => act.pickScenario(v as string)} />
         </div>
-        {children}
-      </section>
+        <div className="control-actions">
+          <Button variant="secondary" onClick={() => act.fillStep(false)} disabled={finished || notStarted}>
+            Fill this step
+          </Button>
+          <Button iconRight={<ArrowRight aria-hidden="true" />} onClick={() => act.fillStep(true)} disabled={finished && !notStarted}>
+            {notStarted ? "Start scenario" : step ? "Next step" : "Continue"}
+          </Button>
+          <Button variant="ghost" iconOnly iconLeft={<Refresh aria-hidden="true" />} aria-label="Restart" onClick={act.restart}>
+            Restart
+          </Button>
+        </div>
+      </div>
     </Card>
   );
 }
 
-const toneClass = (t: Tone) => (t ? `tone-${t}` : "");
-function Trace({ rows }: { rows: [string, string, Tone?][] }) {
-  return (
-    <dl className="trace">
-      {rows.map(([k, v, t]) => (
-        <div key={k} className="trace-row">
-          <dt>
-            <Typography textStyle="label-md-regular" color="secondary">
-              {k}
-            </Typography>
-          </dt>
-          <dd className={toneClass(t ?? "")}>
-            <Typography textStyle="label-md-medium">{v}</Typography>
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/* ---------------- insured alert ---------------- */
+/* ---------------- owner's phone ---------------- */
 function namesOf(st: State) {
   const insName = st.policy!.holder.split(" ")[0];
   const repName = st.j === "g" ? D(st, "reporter") : D(st, "name");
@@ -94,9 +88,7 @@ function namesOf(st: State) {
   return { insName, repFirst, repLabel };
 }
 
-function informText(I: Ins, h: string, f: string) {
-  return I.inform === "insured" ? `${h} only` : I.inform === "intimator" ? `${f} only` : `${h} and ${f}`;
-}
+const informText = (I: Ins, h: string, f: string) => (I.inform === "insured" ? `${h} only` : I.inform === "intimator" ? `${f} only` : `${h} and ${f}`);
 
 function ResultBlock({ I }: { I: Ins }) {
   const { st, act } = useDemo();
@@ -125,27 +117,41 @@ function ResultBlock({ I }: { I: Ins }) {
           : `${I.via === "call" ? "Verified by Acko on the call" : "Claim confirmed"}. The draft is now a live claim. ${decide}. Updates go to ${inform}.`}
       </Alert>
     );
-  const stay = { A: "The claim stays live.", B: "The claim stays a draft until the call confirms it.", C: "The report stays a record until the call." }[k];
   return (
     <div className="flex flex-col gap-12">
-      <Alert variant="warning" title="Acko will call to confirm">
-        {I.via === "intimator" ? `${f} told us ${h} cannot verify this online.` : `We could not reach ${h} on the app, WhatsApp, SMS or email.`} Our team calls the
-        registered number ({st.policy!.phoneMask}) and records why.
+      <Alert variant="warning" title="Acko will call to verify">
+        {I.via === "intimator" ? `${f} told us ${h} cannot verify this online.` : `We could not reach ${h} on the app, WhatsApp, SMS or email.`} Our team calls {f} on{" "}
+        {D(st, "mobile")} and checks the relationship, the accident and the car.
       </Alert>
-      {I.reason && (
-        <Alert variant="success" title="Call task created">
-          Reason recorded: {I.reason}. {stay}
-        </Alert>
+      {I.via === "unreachable" && (
+        <RadioGroup
+          label="Reason"
+          size="sm"
+          value={I.reason}
+          onChange={(v) => act.ins((x) => (x.reason = v))}
+          options={REASONS.map((r) => ({ value: r, label: r }))}
+        />
       )}
-      {I.reason && (
-        <div className="flex flex-wrap gap-8">
-          <Button size="sm" onClick={() => act.insAct("callok")}>
-            Confirmed on the call
-          </Button>
-          <Button size="sm" variant="destructive-low" onClick={() => act.insAct("calldeny")}>
-            Insured denied on the call
-          </Button>
-        </div>
+      {(I.reason || I.via === "intimator") && (
+        <>
+          <KV
+            rows={[
+              ["Reason", I.reason || "Not given"],
+              ["Until verified", k === "B" ? "Claim stays a draft" : k === "A" ? "Claim stays live" : "Report stays a record"],
+            ]}
+          />
+          <Typography textStyle="label-md-medium" color="secondary">
+            Simulate the call outcome
+          </Typography>
+          <div className="grid grid-cols-2 gap-8">
+            <Button size="sm" onClick={() => act.insAct("callok")}>
+              Verified
+            </Button>
+            <Button size="sm" variant="destructive-low" onClick={() => act.insAct("calldeny")}>
+              Not verified
+            </Button>
+          </div>
+        </>
       )}
     </div>
   );
@@ -160,25 +166,29 @@ function ReviewBlock({ I }: { I: Ins }) {
     return (
       <div className="flex flex-col gap-16">
         <div className="flex flex-col gap-4">
-          <Typography textStyle="label-lg-semibold">Review the details</Typography>
+          <Typography textStyle="heading-sm">Review the details</Typography>
           <Typography textStyle="label-md-regular" color="secondary">
             Reported by {repLabel}. Correct anything that is wrong, then choose a garage.
           </Typography>
         </div>
-        <Textarea label="What happened" value={I.etext} onChange={(e) => act.ins((x) => (x.etext = e.target.value))} />
-        <TextInput label="Where is the car" value={I.eloc} onChange={(e) => act.ins((x) => (x.eloc = e.target.value))} />
-        <RadioGroup
-          label="Choose a garage"
-          variant="card"
-          size="sm"
-          value={I.gsel}
-          onChange={(v) => act.ins((x) => (x.gsel = v as Ins["gsel"]))}
-          options={[
-            { value: "acko", label: "Acko recommended garage", description: "Free pickup and drop" },
-            { value: "near", label: "Sri Venkateshwara Motors, Peenya", description: "Acko network garage" },
-            { value: "mine", label: "A garage I choose" },
-          ]}
-        />
+        <Card variant="primary">
+          <div className="flex flex-col gap-16 p-16">
+            <Textarea label="What happened" value={I.etext} onChange={(e) => act.ins((x) => (x.etext = e.target.value))} />
+            <TextInput label="Where is the car" value={I.eloc} onChange={(e) => act.ins((x) => (x.eloc = e.target.value))} />
+            <RadioGroup
+              label="Choose a garage"
+              variant="card"
+              size="sm"
+              value={I.gsel}
+              onChange={(v) => act.ins((x) => (x.gsel = v as Ins["gsel"]))}
+              options={[
+                { value: "acko", label: "Acko recommended garage", description: "Free pickup and drop" },
+                { value: "near", label: "Sri Venkateshwara Motors, Peenya", description: "Acko network garage" },
+                { value: "mine", label: "A garage I choose" },
+              ]}
+            />
+          </div>
+        </Card>
         <Button fullWidth onClick={() => act.insAct("confirm")}>
           Confirm and continue
         </Button>
@@ -187,51 +197,56 @@ function ReviewBlock({ I }: { I: Ins }) {
   const opt = k === "A" ? "Optional: " : "";
   return (
     <div className="flex flex-col gap-16">
-      <Typography textStyle="label-lg-semibold">{k === "B" ? "Confirm this claim" : `Claim ${D(st, "ref")} is going ahead`}</Typography>
-      {k === "A" && <Alert variant="success">No response is needed. The claim proceeds either way. You can deny it if it is not right.</Alert>}
-      <KV
-        rows={[
-          ["Vehicle", `${p.make} · ${fmtCar(D(st, "car"))}`],
-          ["Raised by", repLabel],
-          ["Reported", `${D(st, "text").slice(0, 80)}…`],
-          ["Car is", `${st.j === "g" ? "At the garage" : "With the reporter"}, ${D(st, "loc")}`],
-          ["Garage", D(st, "gsel")],
-        ]}
-      />
-      <RadioGroup
-        label={`${opt}Should ${f} make further decisions?`}
-        variant="card"
-        size="sm"
-        value={I.delegate ?? ""}
-        onChange={(v) => act.ins((x) => (x.delegate = v as "yes" | "no"))}
-        options={[
-          { value: "yes", label: `Yes, ${f} can continue`, description: "Garage, survey and updates" },
-          { value: "no", label: "No, only I decide" },
-        ]}
-      />
-      <div className="flex flex-col gap-8">
-        <Typography textStyle="body-md-medium">{`${opt}Who should be kept informed?`}</Typography>
-        <div className="flex flex-wrap gap-8" role="group" aria-label="Who is informed">
-          {(
-            [
-              ["insured", "Me"],
-              ["intimator", f],
-              ["both", "Both"],
-            ] as [Ins["inform"], string][]
-          ).map(([v, l]) => (
-            <Chip key={v} label={l} selected={I.inform === v} onSelect={() => act.ins((x) => (x.inform = v))} />
-          ))}
+      <Typography textStyle="heading-sm">{k === "B" ? "Confirm this claim" : `Claim ${D(st, "ref")} is going ahead`}</Typography>
+      <Card variant="primary">
+        <div className="p-16">
+          <KV
+            rows={[
+              ["Vehicle", `${p.make} · ${fmtCar(D(st, "car"))}`],
+              ["Raised by", repLabel],
+              ["Reported", `${D(st, "text").slice(0, 80)}…`],
+              ["Garage", D(st, "gsel")],
+            ]}
+          />
         </div>
-      </div>
+      </Card>
+      <Card variant="primary">
+        <div className="flex flex-col gap-16 p-16">
+          <RadioGroup
+            label={`${opt}Should ${f} make further decisions?`}
+            size="sm"
+            value={I.delegate ?? ""}
+            onChange={(v) => act.ins((x) => (x.delegate = v as "yes" | "no"))}
+            options={[
+              { value: "yes", label: `Yes, ${f} can continue`, description: "Garage, survey and updates" },
+              { value: "no", label: "No, only I decide" },
+            ]}
+          />
+          <div className="flex flex-col gap-8">
+            <Typography textStyle="body-md-medium">{`${opt}Who should get updates?`}</Typography>
+            <div className="flex flex-wrap gap-8" role="group" aria-label="Who gets updates">
+              {(
+                [
+                  ["insured", "Me"],
+                  ["intimator", f],
+                  ["both", "Both"],
+                ] as [Ins["inform"], string][]
+              ).map(([v, l]) => (
+                <Chip key={v} label={l} selected={I.inform === v} onSelect={() => act.ins((x) => (x.inform = v))} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </Card>
       {k === "A" ? (
-        <>
-          <Typography textStyle="label-md-regular" color="secondary">
-            Choices save as you tap them.
-          </Typography>
+        <div className="flex flex-col gap-8">
+          <Button variant="secondary" fullWidth onClick={() => act.insAct("keep")}>
+            Save choices
+          </Button>
           <Button variant="destructive-low" fullWidth onClick={() => act.insAct("deny")}>
             Deny this claim
           </Button>
-        </>
+        </div>
       ) : (
         <Button fullWidth onClick={() => act.insAct("confirm")}>
           Confirm claim
@@ -241,57 +256,42 @@ function ReviewBlock({ I }: { I: Ins }) {
   );
 }
 
-function FallbackPanel({ I }: { I: Ins }) {
-  const { st, act } = useDemo();
-  const { insName: h, repFirst: f } = namesOf(st);
+function EmptyOwner({ title, body }: { title: string; body: string }) {
   return (
-    <div className="flex flex-col gap-12">
-      <Alert variant="warning" title="Manual verification by Acko">
-        {I.via === "intimator" ? `${f} told us ${h} cannot verify.` : `${h} could not be reached on the app, WhatsApp, SMS or email.`} Our team calls {f}, who raised
-        the claim, on {D(st, "mobile")} and verifies it manually.
-      </Alert>
-      <KV
-        rows={[
-          ["Reason", I.reason || "Not given"],
-          ["Call to", `${f}, ${D(st, "mobile")}`],
-          ["Acko checks", "Relationship to the owner, the accident details and the car"],
-          ["Until verified", st.kind === "B" ? "Claim stays a draft" : st.kind === "A" ? "Claim stays live" : "Report stays a record"],
-        ]}
-      />
-      <div className="flex flex-wrap gap-8">
-        <Button size="sm" onClick={() => act.insAct("callok")}>
-          Verified on the call
-        </Button>
-        <Button size="sm" variant="destructive-low" onClick={() => act.insAct("calldeny")}>
-          Could not verify
-        </Button>
-      </div>
+    <div className="flex h-full flex-col items-center justify-center gap-12 px-24 py-48 text-center">
+      <span className="hero-icon hero-neutral">
+        <Icon size={32}>
+          <Notification aria-hidden="true" />
+        </Icon>
+      </span>
+      <Typography textStyle="label-lg-semibold" align="center">
+        {title}
+      </Typography>
+      <Typography textStyle="label-md-regular" color="secondary" align="center">
+        {body}
+      </Typography>
     </div>
   );
 }
 
-function InsuredPanel() {
+function OwnerScreen() {
   const { st, act } = useDemo();
   const I = curIns(st);
   const k = st.kind;
-  if (!k || !I) return null;
+  const owner = st.policy?.holder.split(" ")[0] ?? "Rohan";
+  if (st.j === "tr") return <EmptyOwner title="Not part of this scenario" body="Tracking only reads claims that already exist. Run a filing scenario to see the owner's alert." />;
+  if (!k || !I) return <EmptyOwner title="No alerts yet" body={`When someone files a claim for ${owner}'s car, the WhatsApp message and app notification show up here.`} />;
   if (!st.fyi)
-    return (
-      <Panel title="Insured's alert">
-        <Typography textStyle="body-sm-regular" color="secondary">
-          The reporter is the insured, using the registered number, so there is no third party to alert. Try the Son or Friend scenarios.
-        </Typography>
-      </Panel>
-    );
+    return <EmptyOwner title="Nothing to confirm" body={`${owner} filed this from the registered number, so the confirmation goes to their own contact. Try the son or friend scenario.`} />;
+
   const { insName: h, repFirst: f, repLabel: who } = namesOf(st);
   const p = st.policy!;
   const car = `${p.make} ${fmtCar(D(st, "car"))}`;
   const what = `${D(st, "text").slice(0, 90)}…`;
-  const ref = D(st, "ref");
-  const msgs = {
+  const msg = {
     A: (
       <>
-        Hi {h}, <b>{who}</b> has raised a claim for your {car}. Claim {ref}.
+        Hi {h}, <b>{who}</b> has raised a claim for your {car}. Claim {D(st, "ref")}.
         <br />
         <br />
         Reported: “{what}”
@@ -317,227 +317,262 @@ function InsuredPanel() {
       </>
     ),
   }[k];
-  const quick: [string, () => void, boolean][] = {
-    A: [
-      ["Review details", () => act.ins((x) => Object.assign(x, { tab: "app", view: "review" })), false],
-      ["Deny claim", () => act.insAct("deny"), true],
-    ] as [string, () => void, boolean][],
-    B: [
-      ["Confirm claim", () => act.insAct("confirm"), false],
-      ["Review details", () => act.ins((x) => Object.assign(x, { tab: "app", view: "review" })), false],
-    ] as [string, () => void, boolean][],
-    C: [["Review, edit and choose garage", () => act.ins((x) => Object.assign(x, { tab: "app", view: "review" })), false]] as [string, () => void, boolean][],
-  }[k];
+  const review = () => act.ins((x) => Object.assign(x, { tab: "app", view: "review" }));
+  const quick: [string, () => void, boolean][] =
+    k === "A"
+      ? [
+          ["Review details", review, false],
+          ["Deny claim", () => act.insAct("deny"), true],
+        ]
+      : k === "B"
+        ? [
+            ["Confirm claim", () => act.insAct("confirm"), false],
+            ["Review details", review, false],
+          ]
+        : [["Review, edit and choose garage", review, false]];
   const push = {
     A: `${f} raised a claim on your ${car}. Tap to review.`,
     B: `${f} wants to raise a claim on your ${car}. Tap to confirm.`,
     C: `${f} reported an accident on your ${car}. Tap to review and choose a garage.`,
   }[k];
-  const banner =
-    k === "A" ? (
-      <Alert variant="success" layout="inline">
-        No action needed. The claim is going ahead.
-      </Alert>
-    ) : (
-      <Alert variant="warning" layout="inline">
-        {k === "B" ? "Action needed. The claim waits for you." : "Action needed. Review and choose a garage."}
-      </Alert>
-    );
-  const showRes = I.result && I.result !== "fallback";
+  const banner = k === "A" ? "No action needed. The claim is going ahead." : k === "B" ? "Action needed. The claim waits for you." : "Action needed. Review and choose a garage.";
+  const showRes = !!I.result;
 
   return (
-    <Panel title="Insured's alert" aside={<Badge color="purple">{`Treatment ${k}`}</Badge>}>
-      <Typography textStyle="body-sm-regular" color="secondary">
-        What {h} receives on app, SMS, WhatsApp and email. SMS and email carry the same message with a link.
-      </Typography>
-      <div className="flex gap-8" role="group" aria-label="Channel">
-        <Chip label="WhatsApp" selected={I.tab === "wa"} onSelect={() => act.ins((x) => (x.tab = "wa"))} />
-        <Chip label="Acko app" selected={I.tab === "app"} onSelect={() => act.ins((x) => (x.tab = "app"))} />
+    <div className="flex flex-col">
+      <div className="owner-tabs" role="group" aria-label="Channel">
+        <Chip label="WhatsApp" icon={<Messages aria-hidden="true" />} selected={I.tab === "wa"} onSelect={() => act.ins((x) => (x.tab = "wa"))} />
+        <Chip label="Acko app" icon={<Notification aria-hidden="true" />} selected={I.tab === "app"} onSelect={() => act.ins((x) => (x.tab = "app"))} />
       </div>
-      <div className="ins-phone">
-        <div className={`ins-bar ${I.tab === "wa" ? "ins-bar-wa" : ""}`}>
-          <span className="ins-avatar" aria-hidden="true">
-            A
-          </span>
-          <Typography textStyle="label-lg-semibold" color={I.tab === "wa" ? "static" : "primary"}>
-            {I.tab === "wa" ? "Acko Claims" : "Acko"}
-          </Typography>
-        </div>
-        <div className="flex flex-col gap-12 p-12">
-          {banner}
-          {I.tab === "wa" ? (
-            <>
-              <div className="ins-bubble">
-                <Typography textStyle="body-sm-regular">{msgs}</Typography>
-                <Typography textStyle="label-sm-regular" color="secondary" align="right">
-                  now
-                </Typography>
+      {I.tab === "wa" ? (
+        <div className="flex flex-col">
+          <div className="wa-bar">
+            <span className="ins-avatar" aria-hidden="true">
+              A
+            </span>
+            <div className="flex flex-col">
+              <Typography textStyle="label-lg-semibold" color="static">
+                Acko Claims
+              </Typography>
+              <Typography textStyle="label-sm-regular" color="static">
+                Verified business
+              </Typography>
+            </div>
+          </div>
+          <div className="wa-chat">
+            <div className="ins-bubble">
+              <div>
+                <Badge color={k === "A" ? "green" : "orange"} size="sm">
+                  {k === "A" ? "No action needed" : "Action needed"}
+                </Badge>
               </div>
-              {showRes ? (
-                <ResultBlock I={I} />
-              ) : (
-                <div className="flex flex-col gap-8">
-                  {quick.map(([l, fn, danger]) => (
-                    <Button key={l} size="sm" variant={danger ? "destructive-low" : "secondary"} fullWidth onClick={fn}>
+              <Typography textStyle="body-sm-regular">{msg}</Typography>
+              <Typography textStyle="label-sm-regular" color="secondary" align="right">
+                9:41
+              </Typography>
+            </div>
+            {showRes ? (
+              <ResultBlock I={I} />
+            ) : (
+              <div className="wa-actions">
+                {quick.map(([l, fn, danger]) => (
+                  <button key={l} type="button" className="wa-action" onClick={fn}>
+                    <Typography textStyle="label-lg-medium" color={danger ? "error" : "brand"} as="span">
                       {l}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="ins-push">
-                <Icon size={16}>
-                  <Notification aria-hidden="true" />
-                </Icon>
-                <div className="flex flex-col gap-2">
-                  <Typography textStyle="label-sm-semibold" color="secondary">
-                    acko · now
-                  </Typography>
-                  <Typography textStyle="label-md-regular">{push}</Typography>
-                </div>
+                    </Typography>
+                  </button>
+                ))}
               </div>
-              {showRes ? (
-                <ResultBlock I={I} />
-              ) : I.view === "review" ? (
-                <ReviewBlock I={I} />
-              ) : (
-                <Button fullWidth onClick={() => act.ins((x) => (x.view = "review"))}>
-                  Open notification
-                </Button>
-              )}
-            </>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-16 p-16">
+          <div className="ins-push">
+            <Icon size={16}>
+              <Notification aria-hidden="true" />
+            </Icon>
+            <div className="flex flex-col gap-2">
+              <Typography textStyle="label-sm-semibold" color="secondary">
+                ACKO · now
+              </Typography>
+              <Typography textStyle="label-md-regular">{push}</Typography>
+            </div>
+          </div>
+          <Alert variant={k === "A" ? "success" : "warning"} layout="inline">
+            {banner}
+          </Alert>
+          {showRes ? (
+            <ResultBlock I={I} />
+          ) : I.view === "review" ? (
+            <ReviewBlock I={I} />
+          ) : (
+            <Button fullWidth onClick={() => act.ins((x) => (x.view = "review"))}>
+              Open notification
+            </Button>
           )}
         </div>
-      </div>
+      )}
+    </div>
+  );
+}
+
+export function OwnerPhone() {
+  const { st } = useDemo();
+  const owner = st.policy?.holder ?? "Rohan Sharma";
+  return (
+    <Phone label="Owner's phone" who={`${owner}, the insured`} tone="neutral" screenKey={`${st.kind}-${curIns(st)?.tab}`}>
+      <OwnerScreen />
+    </Phone>
+  );
+}
+
+/** Small strip under the owner's phone to simulate what happens off-screen. */
+export function OwnerControls() {
+  const { st, act } = useDemo();
+  const I = curIns(st);
+  if (!I || !st.fyi || st.j === "tr") return null;
+  const k = st.kind!;
+  return (
+    <div className="flex flex-col gap-12">
       <div className="flex flex-wrap justify-center gap-8">
-        <Button size="sm" variant="ghost" onClick={() => act.insAct("noresp")}>
-          Simulate: no response
+        <Button size="sm" variant="ghost" onClick={() => act.insAct("noresp")} disabled={!!I.result}>
+          Owner doesn't reply
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => act.insAct("unreach")}>
-          Simulate: unreachable
+        <Button size="sm" variant="ghost" onClick={() => act.insAct("unreach")} disabled={!!I.result}>
+          Owner unreachable
         </Button>
         <Button size="sm" variant="ghost" onClick={() => act.insAct("reset")}>
           Reset alert
         </Button>
       </div>
       {I.noresp && !I.result && (
-        <Alert variant={k === "A" ? "success" : "warning"} title="No response from the insured">
+        <Alert variant={k === "A" ? "success" : "warning"} title="No reply from the owner">
           {k === "A"
-            ? "The claim stays live and proceeds. Nothing waits on the insured."
+            ? "The claim stays live and goes ahead. Nothing waits on the owner."
             : k === "B"
-              ? "The claim stays a draft. Nothing proceeds until the insured confirms. The reporter can tap Insured unable to verify on their screen, and Acko then verifies manually with the reporter."
-              : "The report stays a record. The claim does not start until the insured reviews the details and chooses a garage."}
+              ? "The claim stays a draft. The reporter can tap Insured unable to verify, and Acko then verifies with the reporter on a call."
+              : "The report stays a record. No claim starts until the owner reviews the details and chooses a garage."}
         </Alert>
       )}
-      {I.result === "fallback" && I.via === "unreachable" && (
-        <RadioGroup
-          label="Reason"
-          variant="card"
-          size="sm"
-          value={I.reason}
-          onChange={(v) => act.ins((x) => (x.reason = v))}
-          options={REASONS.map((r) => ({ value: r, label: r }))}
-        />
-      )}
-      {I.result === "fallback" && <FallbackPanel I={I} />}
-    </Panel>
+    </div>
   );
 }
 
-/* ---------------- guide ---------------- */
-export function Guide() {
-  const { st, act } = useDemo();
-  const why = st.screen === "done" && st.kind ? WHY_DONE[st.kind] : WHY[st.screen] ?? "";
-  const options = SCENARIO_GROUPS.flatMap(([g, keys]) => keys.map((k) => ({ value: k, label: `${g}: ${SC[k].l}` })));
+/* ---------------- how it's decided ---------------- */
+function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-16">
-      <div className="flex flex-col gap-8">
-        <div className="flex items-center gap-12">
-          <Typography textStyle="heading-md" as="h1">
-            Claim intimation demo
+    <section className="flex flex-col gap-12">
+      <div className="flex items-center justify-between gap-12">
+        <Typography textStyle="label-md-semibold" color="secondary" as="h3">
+          {title}
+        </Typography>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Trace({ rows }: { rows: [string, string, Tone?][] }) {
+  return (
+    <ol className="trace">
+      {rows.map(([k, v, t]) => (
+        <li key={k} className="trace-row">
+          <span className={`trace-dot ${t ? `trace-dot-${t}` : ""}`} aria-hidden="true" />
+          <div className="flex min-w-0 flex-col">
+            <Typography textStyle="label-sm-regular" color="secondary">
+              {k}
+            </Typography>
+            <Typography textStyle="label-md-medium">{v}</Typography>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function TreatmentCard() {
+  const { st } = useDemo();
+  const k = st.treat;
+  if (!k)
+    return (
+      <div className="treatment treatment-pending">
+        <span className="treatment-letter">?</span>
+        <div className="flex flex-col gap-4">
+          <Typography textStyle="label-lg-semibold">Not decided yet</Typography>
+          <Typography textStyle="label-md-regular" color="secondary">
+            {st.j === "tr" ? "Tracking reads existing claims, so no treatment is decided here." : "Decided once the car is found (step 3) or the relationship is chosen (step 4)."}
           </Typography>
-          <Badge color="purple">3 outcomes</Badge>
         </div>
-        <Typography textStyle="body-sm-regular" color="secondary">
-          What the visitor gets depends on who they are. Run a scenario, then read the insured's alert in the panel that appears after the claim is submitted.
+      </div>
+    );
+  const t = TREATMENT[k];
+  return (
+    <div className={`treatment treatment-${t.tone}`}>
+      <span className="treatment-letter">{k}</span>
+      <div className="flex flex-col gap-4">
+        <Typography textStyle="label-lg-semibold">{t.name}</Typography>
+        <Typography textStyle="label-md-regular" color="secondary">
+          {t.line}
         </Typography>
       </div>
-
-      <Panel title="Run a scenario">
-        <Dropdown label="Scenario" options={options} value={st.scn} onChange={(v) => act.patch({ scn: v as string })} />
-        <div className="flex flex-wrap gap-8">
-          <Button size="sm" onClick={act.startScenario}>
-            Start this scenario
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => act.fillStep(false)}>
-            Fill this step
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => act.fillStep(true)}>
-            Fill and continue
-          </Button>
-          <Button size="sm" variant="ghost" onClick={act.restart}>
-            Back to homepage
-          </Button>
-        </div>
-        <Typography textStyle="label-md-regular" color="secondary">
-          Or click through by hand. Demo code is 123456. Sample cars: KA05AB1234 (active policy), KA01MX9087 (ended policy); any other number is not found. Seeded
-          track numbers: 9886077001 (proxy), 9811122233 (observer), 9900055443 (draft), 9731022334 and 9448099001 (report only).
-        </Typography>
-      </Panel>
-
-      <InsuredPanel />
-
-      {why && (
-        <Panel title="Why this step">
-          <Typography textStyle="body-sm-regular" color="secondary">
-            {why}
-          </Typography>
-        </Panel>
-      )}
-
-      <Panel title="Decision trace">
-        {st.trace.length ? (
-          <Trace rows={st.trace} />
-        ) : (
-          <Typography textStyle="body-sm-regular" color="secondary">
-            Nothing yet. The trace fills in as the reporter moves through the journey.
-          </Typography>
-        )}
-      </Panel>
-
-      {st.outcome && (
-        <Panel title="Step 1 outcome">
-          <div className={toneClass(st.outcome.tone)}>
-            <Typography textStyle="label-lg-semibold">{st.outcome.state}</Typography>
-          </div>
-          <Trace rows={st.outcome.rows} />
-        </Panel>
-      )}
-
-      <Panel title="Who is treated as what">
-        <Trace rows={WHO} />
-      </Panel>
-
-      <Card variant="primary">
-        <div className="px-8">
-          <Accordion type="single" collapsible>
-            <AccordionItem value="garage" title="How a garage reaches the garage link">
-              <div className="flex flex-col gap-8">
-                <div className="ins-bubble">
-                  <Typography textStyle="body-sm-regular">
-                    Acko: Report a customer's car claim from your garage. Open acko.com/claims/garage and enter your registration ID.
-                  </Typography>
-                </div>
-                <Typography textStyle="body-sm-regular" color="secondary">
-                  A garage can be sent the link or find it from the homepage chooser. In both cases the garage is an unverified actor.
-                </Typography>
-              </div>
-            </AccordionItem>
-          </Accordion>
-        </div>
-      </Card>
     </div>
+  );
+}
+
+export function LogicPanel() {
+  const { st } = useDemo();
+  const whyDone: Record<Kind, string> = {
+    A: "The owner gets a notice only. They can deny the claim, and can choose who makes further decisions and who gets updates.",
+    B: "Only the owner can confirm. If they cannot, the reporter taps Insured unable to verify and Acko calls the reporter to verify manually.",
+    C: "The owner reviews and edits the details, then chooses the garage. Until they do, no claim exists.",
+  };
+  return (
+    <Card variant="primary">
+      <div className="flex flex-col gap-24 p-20">
+        <div className="flex flex-col gap-4">
+          <Typography textStyle="heading-sm" as="h2">
+            How it's decided
+          </Typography>
+          <Typography textStyle="label-md-regular" color="secondary">
+            The Stage 1 logic behind the reporter's screen, updated as you go.
+          </Typography>
+        </div>
+        <Section title="Treatment">
+          <TreatmentCard />
+        </Section>
+        <Section title="About this step">
+          <Typography textStyle="body-sm-regular" color="secondary">
+            {st.screen === "done" && st.kind ? whyDone[st.kind] : WHY[st.screen]}
+          </Typography>
+        </Section>
+        <Section title="Decision trace" aside={st.trace.length ? <Badge color="grey">{String(st.trace.length)}</Badge> : undefined}>
+          {st.trace.length ? (
+            <Trace rows={st.trace} />
+          ) : (
+            <Typography textStyle="body-sm-regular" color="secondary">
+              Pick a scenario and press Start scenario. Each check shows up here as it happens.
+            </Typography>
+          )}
+        </Section>
+        <Accordion type="multiple" collapsible>
+          {st.outcome && (
+            <AccordionItem value="outcome" title={`Outcome: ${st.outcome.state}`}>
+              <Trace rows={st.outcome.rows} />
+            </AccordionItem>
+          )}
+          <AccordionItem value="who" title="Who gets which treatment">
+            <Trace rows={WHO.map(([k, v, t]) => [`${k}. ${TREATMENT[k].name}`, v, t])} />
+          </AccordionItem>
+          <AccordionItem value="garage" title="How a garage reaches the garage link">
+            <Typography textStyle="body-sm-regular" color="secondary">
+              Garages get an SMS: "Report a customer's car claim from your garage. Open acko.com/claims/garage and enter your registration ID." They can also find it
+              from the claims page. Either way, a garage is an unverified actor.
+            </Typography>
+          </AccordionItem>
+        </Accordion>
+      </div>
+    </Card>
   );
 }

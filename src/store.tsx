@@ -544,7 +544,10 @@ function makeActions(update: (fn: (s: State) => void) => void) {
       update((s) => {
         // Not yet in the chosen scenario's journey (homepage, entry, login, or
         // a different journey): jump to its first screen and fill that.
-        if (s.j !== SC[s.scn].j || s.screen === "home" || s.screen === "entry" || s.screen === "login") startScenarioOn(s);
+        if (s.j !== SC[s.scn].j || s.screen === "home" || s.screen === "entry" || s.screen === "login") {
+          startScenarioOn(s);
+          if (cont) return; // "Start scenario" opens step 1 so every screen is seen
+        }
         if (s.screen === "done" || s.screen === "tr_claim") return;
         fill[s.screen]?.(s);
         if (!cont || !canContinue(s)) return;

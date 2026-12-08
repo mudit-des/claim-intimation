@@ -1,45 +1,78 @@
+import { useState } from "react";
 import { Typography } from "@acko/typography";
 import { Badge } from "@acko/badge";
-import { Lock } from "@acko/icons";
+import { Chip } from "@acko/chip";
 import { DemoProvider, useDemo } from "./store";
 import { JourneyScreen, urlFor } from "./Journey";
-import { Guide } from "./Guide";
-import { Icon } from "./ui";
+import { ControlBar, LogicPanel, OwnerControls, OwnerPhone } from "./Guide";
+import { Phone } from "./ui";
 
-/* Phone-width web journey on the left, demo guide on the right.
-   Stacks into one column below 1024px. */
-function Device() {
+const LOGO = "https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/ACKO%20logo%20horizontal%20Light%20BG.svg";
+
+type View = "reporter" | "owner" | "logic";
+
+function ReporterPhone() {
   const { st } = useDemo();
+  const who = st.j === "g" ? "A garage" : st.j === "tr" ? "Someone following a claim" : st.j === "ob" ? "Someone filing for the owner" : "Anyone on acko.com";
   return (
-    <main className="device" aria-label="Claim intimation prototype">
-      <div className="device-chrome">
-        <Icon size={16}>
-          <Lock aria-hidden="true" />
-        </Icon>
-        <Typography textStyle="label-md-regular" color="secondary" truncate className="flex-1">
-          {urlFor(st)}
-        </Typography>
-        <Badge color="grey" size="sm">
-          Prototype
-        </Badge>
+    <Phone label="Reporter's phone" who={who} url={urlFor(st)} screenKey={st.screen}>
+      <JourneyScreen />
+    </Phone>
+  );
+}
+
+function Stage() {
+  const [view, setView] = useState<View>("reporter");
+  const { st } = useDemo();
+  const ownerHasAlert = !!st.kind && st.fyi;
+  return (
+    <div className="flex flex-col gap-24">
+      {/* Below 1024px only one column shows at a time. */}
+      <div className="view-switch" role="group" aria-label="View">
+        <Chip label="Reporter" selected={view === "reporter"} onSelect={() => setView("reporter")} />
+        <Chip label={ownerHasAlert ? "Owner · 1 alert" : "Owner"} selected={view === "owner"} onSelect={() => setView("owner")} />
+        <Chip label="How it's decided" selected={view === "logic"} onSelect={() => setView("logic")} />
       </div>
-      {/* key resets scroll position on every screen change */}
-      <div className="device-screen" key={st.screen}>
-        <JourneyScreen />
+      <div className="stage" data-view={view}>
+        <div className="stage-reporter">
+          <ReporterPhone />
+        </div>
+        <div className="stage-owner flex flex-col gap-16">
+          <OwnerPhone />
+          <OwnerControls />
+        </div>
+        <div className="stage-logic">
+          <LogicPanel />
+        </div>
       </div>
-    </main>
+    </div>
   );
 }
 
 export default function App() {
   return (
     <DemoProvider>
-      <div className="section-container stage">
-        <Device />
-        <aside aria-label="Demo guide">
-          <Guide />
-        </aside>
-      </div>
+      <header className="app-header">
+        <div className="section-container flex items-center gap-16 py-16">
+          <img src={LOGO} alt="ACKO" width={86} height={24} className="h-24 w-auto" />
+          <span className="app-header-rule" aria-hidden="true" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Typography textStyle="label-lg-semibold" truncate>
+              Claim intimation for non-policyholders
+            </Typography>
+            <Typography textStyle="label-md-regular" color="secondary" truncate>
+              Auto claims · Stage 1 prototype
+            </Typography>
+          </div>
+          <Badge color="purple" size="md" className="hidden sm:inline-flex">
+            3 treatments
+          </Badge>
+        </div>
+      </header>
+      <main className="section-container flex flex-col gap-24 py-24 lg:py-32">
+        <ControlBar />
+        <Stage />
+      </main>
     </DemoProvider>
   );
 }

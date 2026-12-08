@@ -14,19 +14,27 @@ import { Chip } from "@acko/chip";
 import { Progress } from "@acko/progress";
 import { Separator } from "@acko/separator";
 import {
+  AddUser,
   ArrowRight,
   Car,
+  CarAccident,
   ChevronRight,
+  ClipboardCheck,
   Close,
+  Family,
   Garage,
+  Hand,
+  Location,
+  Messages,
   Profile,
   Refresh,
   Tick,
   Time,
   Tracking,
+  Verify,
 } from "@acko/icons";
-import { FieldCard, FlowScreen, Icon, KV, Timeline } from "./ui";
-import { D, claimsFor, curClaim, curIns, isFound, useDemo, viewOf, type State } from "./store";
+import { ChoiceCard, FieldCard, FlowScreen, Icon, KV, NextSteps, Timeline } from "./ui";
+import { D, canContinue, claimsFor, curClaim, curIns, isFound, useDemo, viewOf, type State } from "./store";
 import {
   FAMILY,
   POLICIES,
@@ -139,20 +147,34 @@ function RouteCard({ icon, title, desc, onTap }: { icon: React.ReactNode; title:
 }
 
 function Entry() {
-  const { act } = useDemo();
+  const { st, act } = useDemo();
   return (
-    <FlowScreen cta="Log in" header={false}>
-      <div className="flex flex-col gap-24 pt-16">
-        <img src={LOGO} alt="ACKO" width={86} height={24} className="h-24 w-auto self-start" />
+    <FlowScreen header={false}>
+      <div className="flex flex-col gap-8 pt-8">
+        <img src={LOGO} alt="ACKO" width={86} height={24} className="mb-16 h-24 w-auto self-start" />
         <Typography textStyle="heading-lg" as="h1">
-          Log in with your phone number
+          Claims
         </Typography>
-        <FieldCard>
-          <MobileField k="lmobile" />
-        </FieldCard>
+        <Typography textStyle="body-md-regular" color="secondary">
+          File a new claim or check on one you already raised.
+        </Typography>
       </div>
+      <FieldCard>
+        <div className="flex flex-col gap-4">
+          <Typography textStyle="label-lg-semibold" as="h2">
+            Your own policy
+          </Typography>
+          <Typography textStyle="label-md-regular" color="secondary">
+            Log in with the number on your policy.
+          </Typography>
+        </div>
+        <MobileField k="lmobile" />
+        <Button type="submit" fullWidth disabled={!canContinue(st)}>
+          Log in
+        </Button>
+      </FieldCard>
       <div className="flex flex-col gap-12">
-        <Typography textStyle="label-lg-semibold" as="h2" color="secondary">
+        <Typography textStyle="label-lg-semibold" as="h2">
           Not the policyholder?
         </Typography>
         <RouteCard icon={<Profile aria-hidden="true" />} title="File a claim for someone else" desc="Family, a friend or anyone with the car" onTap={() => act.journey("ob")} />
@@ -268,19 +290,23 @@ function CarScreen() {
       {found && p && (
         <Card variant="primary">
           <div className="flex flex-col gap-16 p-20">
-            <div className="flex items-center gap-12">
-              <span className="icon-tile">
-                <Icon>
-                  <Car aria-hidden="true" />
-                </Icon>
-              </span>
-              <div className="flex flex-col gap-2">
-                <Typography textStyle="label-lg-semibold">{p.make}</Typography>
-                <Typography textStyle="label-md-regular" color="secondary">
-                  {fmtCar(D(st, "car"))}
-                </Typography>
+            <div className="flex items-start justify-between gap-12">
+              <div className="flex items-center gap-12">
+                <span className="icon-tile icon-tile-on">
+                  <Icon>
+                    <Car aria-hidden="true" />
+                  </Icon>
+                </span>
+                <div className="flex flex-col gap-4">
+                  <Typography textStyle="label-lg-semibold">{p.make}</Typography>
+                  <span className="plate">{fmtCar(D(st, "car"))}</span>
+                </div>
               </div>
+              <Badge color={r === "found" ? "green" : "orange"} size="sm">
+                {r === "found" ? "Active" : "Ended"}
+              </Badge>
             </div>
+            <Separator />
             <KV rows={[["Insured", p.mask], ["Policy", r === "found" ? `Active until ${p.until}` : `Ended on ${p.until}`]]} />
           </div>
         </Card>
@@ -299,24 +325,29 @@ function Relationship() {
   const rel = D(st, "rel");
   return (
     <FlowScreen title="How are you connected to the owner?" sub="We use this to reach the owner and keep everyone updated." cta="Continue">
-      <FieldCard>
-        <RadioGroup
-          label="Your relationship to the owner"
-          variant="card"
-          value={top}
-          onChange={act.pickTop}
-          options={[
-            { value: "self", label: "Myself", description: "From a different number" },
-            { value: "relative", label: "A relative", description: top === "relative" && rel ? REL[rel].l : "Spouse, parent, child, sibling and more" },
-            { value: "friend", label: "A friend or neighbour" },
-            { value: "other", label: "Other" },
-          ]}
+      <div className="flex flex-col gap-12" role="radiogroup" aria-label="Your relationship to the owner">
+        <ChoiceCard icon={<Profile aria-hidden="true" />} title="Myself" desc="I own the car, using a different number" selected={top === "self"} onSelect={() => act.pickTop("self")} />
+        <ChoiceCard
+          icon={<Family aria-hidden="true" />}
+          title="A relative"
+          desc={top === "relative" && rel ? REL[rel].l : "Spouse, parent, child, sibling and more"}
+          selected={top === "relative"}
+          onSelect={() => act.pickTop("relative")}
+          trailing={
+            <Icon size={16}>
+              <ChevronRight aria-hidden="true" />
+            </Icon>
+          }
         />
-        {top === "self" && (
-          <Alert variant="info" layout="inline">
-            Using a new number? You can also log in for the full journey.
-          </Alert>
-        )}
+        <ChoiceCard icon={<Hand aria-hidden="true" />} title="A friend or neighbour" selected={top === "friend"} onSelect={() => act.pickTop("friend")} />
+        <ChoiceCard icon={<AddUser aria-hidden="true" />} title="Other" desc="Anyone not listed above" selected={top === "other"} onSelect={() => act.pickTop("other")} />
+      </div>
+      {top === "self" && (
+        <Alert variant="info" layout="inline">
+          Using a new number? You can also log in for the full journey.
+        </Alert>
+      )}
+      <FieldCard>
         <Field k="name" label="Your name" placeholder="Full name" maxLength={60} inputType="name" />
       </FieldCard>
       <Drawer open={st.relSheet} onClose={() => act.patch({ relSheet: false })} side="bottom" title="Which relative?">
@@ -439,18 +470,19 @@ function NewGarage() {
 }
 
 /* ---------------- loss details (reused FNOL, sample answers) ---------------- */
-function SampleCard({ rows }: { rows: [string, string][] }) {
+function SummaryRow({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <Card variant="primary">
-      <div className="flex flex-col gap-16 p-20">
-        <div>
-          <Badge color="grey" size="sm">
-            Sample input
-          </Badge>
-        </div>
-        <KV rows={rows} />
+    <div className="flex gap-12">
+      <span className="icon-tile">
+        <Icon>{icon}</Icon>
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <Typography textStyle="label-md-medium" color="secondary">
+          {title}
+        </Typography>
+        <Typography textStyle="body-sm-regular">{children}</Typography>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -459,20 +491,39 @@ function Inputs() {
   const g = st.j === "g";
   const C = st.treat === "C";
   return (
-    <FlowScreen title="Accident details and car location" sub="Same questions as the app. Sample answers are filled in for this demo." cta="Submit">
-      <SampleCard
-        rows={[
-          ["What happened", D(st, "text")],
-          ["When", "Yesterday evening"],
-          ["Who was driving", g ? "The customer" : "Me"],
-          ["Car is", `${g ? "At our garage" : "With me"}, ${D(st, "loc")}. Can be driven.`],
-        ]}
-      />
-      {C ? (
-        <Alert variant="info">The reporter does not choose the garage. The insured reviews these details and picks one.</Alert>
-      ) : (
-        <SampleCard rows={[["Garage", D(st, "gsel")]]} />
-      )}
+    <FlowScreen title="Check the accident details" sub="These are the same questions as the app, filled in with sample answers for this prototype." cta="Submit">
+      <Card variant="primary">
+        <div className="flex flex-col gap-20 p-20">
+          <div className="flex items-center justify-between">
+            <Typography textStyle="label-lg-semibold" as="h2">
+              Summary
+            </Typography>
+            <Badge color="grey" size="sm">
+              Sample answers
+            </Badge>
+          </div>
+          <SummaryRow icon={<CarAccident aria-hidden="true" />} title="What happened">
+            {D(st, "text")}
+          </SummaryRow>
+          <Separator />
+          <SummaryRow icon={<Time aria-hidden="true" />} title="When and who was driving">
+            Yesterday evening · {g ? "The customer" : "Me"}
+          </SummaryRow>
+          <Separator />
+          <SummaryRow icon={<Location aria-hidden="true" />} title="Where the car is">
+            {g ? "At our garage" : "With me"}, {D(st, "loc")}. Can be driven.
+          </SummaryRow>
+          {!C && (
+            <>
+              <Separator />
+              <SummaryRow icon={<Garage aria-hidden="true" />} title="Garage">
+                {D(st, "gsel")}
+              </SummaryRow>
+            </>
+          )}
+        </div>
+      </Card>
+      {C && <Alert variant="info">The owner chooses the garage after reviewing these details.</Alert>}
     </FlowScreen>
   );
 }
@@ -567,6 +618,24 @@ function Done() {
     C: ["The insured will review these details, edit them if needed and choose the garage.", "warning"],
   };
   const settled = I && (I.result === "confirmed" || I.result === "denied");
+  const owner = p.holder.split(" ")[0];
+  const next: Record<string, [React.ReactNode, string, string][]> = {
+    A: [
+      [<Tick aria-hidden="true" />, "Claim registered", "Now. Your claim number is live."],
+      [<Garage aria-hidden="true" />, "Garage pickup", "We call to schedule pickup within a few hours."],
+      [<ClipboardCheck aria-hidden="true" />, "Damage survey", "A surveyor inspects the car within 2 days."],
+    ],
+    B: [
+      [<Messages aria-hidden="true" />, `${owner} gets an alert`, "On WhatsApp, the app, SMS and email."],
+      [<Verify aria-hidden="true" />, `${owner} confirms`, "The draft becomes a live claim."],
+      [<Garage aria-hidden="true" />, "Garage pickup", "Scheduled once the claim is live."],
+    ],
+    C: [
+      [<Messages aria-hidden="true" />, `${owner} gets an alert`, "On WhatsApp, the app, SMS and email."],
+      [<Garage aria-hidden="true" />, `${owner} reviews and picks a garage`, "They can correct anything you reported."],
+      [<Tick aria-hidden="true" />, "Claim starts", "You can follow progress with this number."],
+    ],
+  };
   return (
     <FlowScreen header={false} cta="Start another demo" ctaDisabled={false}>
       <div className="flex flex-col items-center gap-12 pt-24 text-center">
@@ -581,6 +650,14 @@ function Done() {
           {`Reference ${D(st, "ref")}`}
         </Badge>
       </div>
+      <Card variant="primary">
+        <div className="flex flex-col gap-16 p-20">
+          <Typography textStyle="label-lg-semibold" as="h2">
+            What happens next
+          </Typography>
+          <NextSteps steps={next[k]} />
+        </div>
+      </Card>
       <Card variant="primary">
         <div className="p-20">
           <KV

@@ -1,87 +1,181 @@
-/* App layout for the claim intimation demo. Semantic tokens only; spacing via
-   Tailwind utilities on the 1px scale (see @acko/tokens theme.css). */
+/* App layout for the claim intimation prototype. Semantic tokens only;
+   spacing via Tailwind utilities on the 1px scale (@acko/tokens theme.css). */
 
 @layer components {
-  /* Section container — layout.md */
+  /* Section container (layout.md) */
   .section-container {
-    @apply w-full px-16 md:px-32 lg:mx-auto lg:max-w-1280 lg:px-40;
+    @apply w-full px-16 md:px-32 lg:mx-auto lg:max-w-1440 lg:px-40;
   }
 
-  /* Stage: device + guide. One column on mobile/tablet, two from 1024px. */
+  /* ---------- header & controls ---------- */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--zSticky, 1100);
+    background: var(--surfaceCardDefault);
+    border-bottom: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
+  }
+  .app-header-rule {
+    @apply hidden h-24 w-px sm:block;
+    background: var(--borderDefaultSubtle);
+  }
+  .control-bar {
+    @apply flex flex-col gap-16 p-16 md:flex-row md:items-end md:p-20;
+  }
+  .control-actions {
+    @apply flex items-center gap-8;
+  }
+  .control-actions > button:not(:last-child) {
+    @apply flex-1 whitespace-nowrap md:flex-none;
+  }
+
+  /* ---------- stage ---------- */
+  .view-switch {
+    @apply flex flex-wrap gap-8 lg:hidden;
+  }
   .stage {
-    @apply grid gap-24 py-24 lg:gap-32 lg:py-40;
+    @apply grid gap-24 lg:gap-32;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
   }
+  /* Mobile & tablet: one column at a time, picked with the view switch */
+  .stage[data-view="reporter"] > :not(.stage-reporter),
+  .stage[data-view="owner"] > :not(.stage-owner),
+  .stage[data-view="logic"] > :not(.stage-logic) {
+    display: none;
+  }
   @media (min-width: 1024px) {
     .stage {
-      grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
-    .stage > aside {
-      max-height: calc(100dvh - 80px);
-      overflow-y: auto;
+    /* Same specificity as the hide rules above, later in source, so it wins */
+    .stage[data-view] > :is(.stage-reporter, .stage-owner, .stage-logic) {
+      display: flex;
+      flex-direction: column;
+    }
+    .stage-logic {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1280px) {
+    .stage {
+      grid-template-columns: minmax(0, 400px) minmax(0, 400px) minmax(0, 1fr);
+    }
+    .stage-logic {
+      grid-column: auto;
       position: sticky;
-      top: 40px;
-      @apply pb-24;
+      top: 96px;
     }
   }
 
-  /* Device frame */
-  .device {
-    @apply mx-auto flex w-full max-w-420 flex-col overflow-hidden;
-    height: min(840px, calc(100dvh - 48px));
-    min-height: 640px;
+  /* ---------- phone ---------- */
+  .phone {
+    @apply mx-auto flex w-full max-w-400 flex-col overflow-hidden;
+    height: min(780px, calc(100dvh - 200px));
+    min-height: 600px;
     background: var(--surfacePagePrimary);
-    border-radius: var(--radius4xl);
+    border-radius: var(--radius6xl, 32px);
+    border: 6px solid var(--surfacePageInverse);
     box-shadow: var(--shadowL);
-    border: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
   }
-  .device-chrome {
-    @apply flex items-center gap-8 px-16 py-12;
+  .phone-status {
+    @apply relative flex items-center justify-between px-20 pt-8 pb-4;
     background: var(--surfaceCardDefault);
-    border-bottom: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
-    color: var(--textSecondary);
   }
-  .device-screen {
+  .phone-notch {
+    @apply absolute top-6 left-1/2 h-20 w-88 -translate-x-1/2;
+    border-radius: var(--radiusFull);
+    background: var(--surfacePageInverse);
+  }
+  .phone-bars {
+    @apply flex items-end gap-2;
+  }
+  .phone-bars i {
+    @apply block w-3;
+    border-radius: var(--radiusSm);
+    background: var(--textPrimary);
+  }
+  .phone-bars i:nth-child(1) { @apply h-4; }
+  .phone-bars i:nth-child(2) { @apply h-6; }
+  .phone-bars i:nth-child(3) { @apply h-8; }
+  .phone-url {
+    @apply mx-12 mb-8 flex items-center gap-8 px-12 py-6;
+    border-radius: var(--radiusFull);
+    background: var(--surfacePageSecondary);
+    color: var(--iconBrandDefault);
+  }
+  .phone-url + .phone-screen,
+  .phone-status + .phone-screen {
+    border-top: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
+  }
+  .phone-status:has(+ .phone-url) {
+    @apply pb-8;
+  }
+  .phone-screen {
     @apply flex-1 overflow-y-auto;
     overscroll-behavior: contain;
+  }
+  .phone-dot {
+    @apply inline-block size-8;
+    border-radius: var(--radiusFull);
+  }
+  .phone-dot-brand {
+    background: var(--surfaceBrandStrong);
+  }
+  .phone-dot-neutral {
+    background: var(--textStatusSuccess);
   }
 
   /* Sticky primary CTA at the bottom of each flow screen */
   .cta-bar {
     position: sticky;
     bottom: 0;
-    z-index: var(--zSticky, 1100);
     background: var(--surfacePagePrimary);
     border-top: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }
 
-  /* Icon tile used in route and summary cards */
+  /* ---------- cards & tiles ---------- */
   .icon-tile {
     @apply inline-flex size-44 shrink-0 items-center justify-center;
     border-radius: var(--radiusLg);
-    background: var(--surfaceBrandSubtle);
+    background: var(--surfacePageSecondary);
     color: var(--iconBrandDefault);
   }
+  .icon-tile-on {
+    background: var(--surfaceBrandSubtle);
+  }
+  .card-selected {
+    box-shadow: 0 0 0 2px var(--borderBrandDefault), var(--shadowXs);
+  }
+  .choice-ring {
+    @apply inline-block size-20 shrink-0;
+    border-radius: var(--radiusFull);
+    border: 2px solid var(--borderDefaultMedium);
+  }
+  .choice-ring-on {
+    border: 6px solid var(--borderBrandDefault);
+  }
+  .plate {
+    @apply inline-block self-start px-8;
+    border-radius: var(--radiusSm);
+    border: 1px solid var(--borderDefaultStrong);
+    background: var(--surfaceCardDefault);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    color: var(--textPrimary);
+  }
 
-  /* Result icon on confirmation and status screens */
+  /* Result icon */
   .hero-icon {
     @apply inline-flex size-56 items-center justify-center;
     border-radius: var(--radiusFull);
   }
-  .hero-ok {
-    background: var(--surfaceStatusSuccessSubtle);
-    color: var(--textStatusSuccess);
-  }
-  .hero-amber {
-    background: var(--surfaceStatusWarningSubtle);
-    color: var(--textStatusWarning);
-  }
-  .hero-bad {
-    background: var(--surfaceStatusErrorSubtle);
-    color: var(--textStatusError);
-  }
+  .hero-ok { background: var(--surfaceStatusSuccessSubtle); color: var(--textStatusSuccess); }
+  .hero-amber { background: var(--surfaceStatusWarningSubtle); color: var(--textStatusWarning); }
+  .hero-bad { background: var(--surfaceStatusErrorSubtle); color: var(--textStatusError); }
+  .hero-neutral { background: var(--surfaceBrandSubtle); color: var(--iconBrandDefault); }
 
   /* Label / value list */
   .kv {
@@ -90,37 +184,26 @@
   .kv-row {
     @apply flex flex-col gap-2;
   }
-  .kv dd,
-  .trace dd {
+  .kv dd {
     @apply m-0;
     overflow-wrap: anywhere;
   }
 
-  /* Decision trace: label column + value column */
-  .trace {
-    @apply m-0 flex flex-col;
+  /* What happens next */
+  .next-steps {
+    @apply m-0 flex list-none flex-col gap-16 p-0;
   }
-  .trace-row {
-    @apply grid gap-12 py-8;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    border-bottom: var(--borderHairline, 1px) solid var(--borderDefaultSoft);
+  .next-steps li {
+    @apply relative flex items-center gap-12;
   }
-  .trace-row:last-child {
-    border-bottom: 0;
-  }
-  .tone-ok {
-    color: var(--textStatusSuccess);
-  }
-  .tone-amber {
-    color: var(--textStatusWarning);
-  }
-  .tone-bad {
-    color: var(--textStatusError);
-  }
-  .tone-ok .acko-typography,
-  .tone-amber .acko-typography,
-  .tone-bad .acko-typography {
-    color: inherit;
+  .next-steps li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 21px;
+    top: 48px;
+    height: 12px;
+    width: 2px;
+    background: var(--borderDefaultSubtle);
   }
 
   /* Timeline */
@@ -160,49 +243,66 @@
     border-color: var(--borderBrandDefault);
     box-shadow: 0 0 0 4px var(--surfaceBrandSubtle);
   }
-  .tl-now-badge,
   .tl-now {
     @apply ml-8 inline-block px-8;
     border-radius: var(--radiusFull);
     background: var(--surfaceBrandSubtle);
     color: var(--textBrandDefault);
-    font-size: var(--fontLabelSmSize, 11px);
   }
 
-  /* Captcha */
   .captcha {
     border-radius: var(--radiusLg);
     background: var(--surfaceInputDefault);
     border: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
   }
 
-  /* Insured's phone mock (WhatsApp / app) */
-  .ins-phone {
-    @apply overflow-hidden;
-    border-radius: var(--radius4xl);
-    border: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
-    background: var(--surfacePageSecondary);
-  }
-  .ins-bar {
-    @apply flex items-center gap-8 px-12 py-12;
+  /* ---------- owner's phone ---------- */
+  .owner-tabs {
+    @apply flex gap-8 px-16 py-12;
     background: var(--surfaceCardDefault);
-    border-bottom: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
   }
-  .ins-bar-wa {
+  .wa-bar {
+    @apply flex items-center gap-12 px-16 py-12;
     background: var(--surfaceAccentGreen);
-    border-bottom: 0;
+  }
+  .wa-chat {
+    @apply flex flex-col gap-12 p-12;
+    background: var(--surfaceAccentGreenSubtleAlt, var(--surfacePageSecondary));
+    min-height: 100%;
   }
   .ins-avatar {
-    @apply inline-flex size-28 items-center justify-center;
+    @apply inline-flex size-32 items-center justify-center;
     border-radius: var(--radiusFull);
-    background: var(--surfaceBrandStrong);
-    color: var(--textBrandOnBrand);
+    background: var(--surfaceStaticWhite);
+    color: var(--textBrandDefault);
     font-weight: 600;
   }
   .ins-bubble {
-    @apply flex flex-col gap-4 p-12;
+    @apply flex max-w-320 flex-col gap-8 p-12;
     border-radius: var(--radiusXl);
-    background: var(--surfaceAccentGreenSubtle);
+    border-top-left-radius: var(--radiusSm);
+    background: var(--surfaceCardDefault);
+    box-shadow: var(--shadowXs);
+  }
+  .wa-actions {
+    @apply flex max-w-320 flex-col gap-4;
+  }
+  .wa-action {
+    @apply flex h-44 w-full items-center justify-center;
+    border: 0;
+    border-radius: var(--radiusXl);
+    background: var(--surfaceCardDefault);
+    box-shadow: var(--shadowXs);
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .wa-action:hover {
+      background: var(--surfaceCardHover);
+    }
+  }
+  .wa-action:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--borderFocus);
   }
   .ins-push {
     @apply flex gap-8 p-12;
@@ -211,6 +311,41 @@
     box-shadow: var(--shadowXs);
     color: var(--iconBrandDefault);
   }
+
+  /* ---------- how it's decided ---------- */
+  .treatment {
+    @apply flex items-start gap-12 p-16;
+    border-radius: var(--radius2xl);
+  }
+  .treatment-letter {
+    @apply inline-flex size-40 shrink-0 items-center justify-center;
+    border-radius: var(--radiusLg);
+    font-size: var(--fontHeadingMdSize, 20px);
+    font-weight: 600;
+  }
+  .treatment-pending { background: var(--surfacePageSecondary); }
+  .treatment-pending .treatment-letter { background: var(--surfaceCardDefault); color: var(--textSecondary); }
+  .treatment-ok { background: var(--surfaceStatusSuccessSubtle); }
+  .treatment-ok .treatment-letter { background: var(--surfaceStatusSuccess); color: var(--textStaticLight); }
+  .treatment-amber { background: var(--surfaceStatusWarningSubtle); }
+  .treatment-amber .treatment-letter { background: var(--surfaceStatusWarning); color: var(--textStaticLight); }
+  .treatment-bad { background: var(--surfaceStatusErrorSubtle); }
+  .treatment-bad .treatment-letter { background: var(--surfaceStatusError); color: var(--textStaticLight); }
+
+  .trace {
+    @apply m-0 flex list-none flex-col gap-12 p-0;
+  }
+  .trace-row {
+    @apply flex items-start gap-12;
+  }
+  .trace-dot {
+    @apply mt-6 inline-block size-8 shrink-0;
+    border-radius: var(--radiusFull);
+    background: var(--borderDefaultStrong);
+  }
+  .trace-dot-ok { background: var(--textStatusSuccess); }
+  .trace-dot-amber { background: var(--textStatusWarning); }
+  .trace-dot-bad { background: var(--textStatusError); }
 }
 
 button,
