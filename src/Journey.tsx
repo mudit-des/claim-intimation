@@ -375,60 +375,6 @@ function Captcha({ text }: { text: string }) {
   return <canvas ref={ref} width={150} height={46} className="captcha" role="img" aria-label="Captcha characters" />;
 }
 
-/* ---------------- found-car reveal ---------------- */
-const CAR_PAINT: Record<string, string> = { "Tata Punch": "#2f6fd6", "Hyundai Creta": "#5b6068" };
-
-/** Side-view illustration of the policy's car. Drives in, settles, flashes its lights. */
-function CarArt({ paint }: { paint: string }) {
-  const wheel = (cx: number) => (
-    <g className="car-wheel" style={{ transformOrigin: `${cx}px 84px` }}>
-      <circle cx={cx} cy={84} r={16} fill="#1f1f22" />
-      <circle cx={cx} cy={84} r={9.5} fill="#d4d6da" />
-      {[0, 60, 120].map((a) => (
-        <rect key={a} x={cx - 1.2} y={75.5} width={2.4} height={17} rx={1.2} fill="#8d9097" transform={`rotate(${a} ${cx} 84)`} />
-      ))}
-      <circle cx={cx} cy={84} r={2.6} fill="#5d6067" />
-    </g>
-  );
-  return (
-    <svg viewBox="0 0 240 110" className="car-art" aria-hidden="true">
-      <ellipse className="car-shadow" cx={120} cy={101} rx={104} ry={5} fill="rgba(0,0,0,0.14)" />
-      <g className="car-body">
-        <path d="M14 84 L14 58 Q14 50 22 46 L40 30 Q46 24 56 24 L150 24 Q160 24 168 30 L193 48 L215 52 Q226 54 226 65 L226 84 Z" fill={paint} />
-        <path d="M14 70 L226 70 L226 84 L14 84 Z" fill="rgba(0,0,0,0.16)" />
-        <path d="M45 34 Q49 29 57 29 L103 29 L103 47 L35 47 Z" fill="#d9e7f3" />
-        <path d="M109 29 L148 29 Q156 29 162 34 L180 47 L109 47 Z" fill="#d9e7f3" />
-        <path d="M45 34 Q49 29 57 29 L70 29 L52 47 L35 47 Z" fill="#fff" opacity="0.45" />
-        <line x1={106} y1={29} x2={106} y2={78} stroke="rgba(0,0,0,0.18)" strokeWidth={1.4} />
-        <rect x={88} y={53} width={10} height={2.6} rx={1.3} fill="rgba(0,0,0,0.3)" />
-        <rect x={150} y={53} width={10} height={2.6} rx={1.3} fill="rgba(0,0,0,0.3)" />
-        <rect x={14} y={53} width={6} height={9} rx={2} fill="#d33b3b" />
-        <rect className="car-light" x={216} y={56} width={10} height={7} rx={2.5} fill="#ffe9a8" />
-        <circle cx={62} cy={84} r={20} fill="#2a2a2e" />
-        <circle cx={182} cy={84} r={20} fill="#2a2a2e" />
-      </g>
-      {wheel(62)}
-      {wheel(182)}
-      <path className="car-beam" d="M226 59 L240 50 L240 70 Z" fill="#ffe9a8" />
-    </svg>
-  );
-}
-
-function FoundCar({ make, plate, active }: { make: string; plate: string; active: boolean }) {
-  return (
-    <div className="car-stage" key={plate}>
-      <div className="car-road" aria-hidden="true" />
-      <CarArt paint={CAR_PAINT[make] ?? "#3b3b42"} />
-      <span className={`car-stamp ${active ? "car-stamp-ok" : "car-stamp-warn"}`}>
-        <span className="car-stamp-tick" aria-hidden="true">
-          <Tick />
-        </span>
-        Policy found
-      </span>
-    </div>
-  );
-}
-
 function CarScreen() {
   const { st, act } = useDemo();
   useEffect(() => {
@@ -456,13 +402,19 @@ function CarScreen() {
         )}
       </FieldCard>
       {found && p && (
-        <Card variant="primary" className="car-card">
-          <FoundCar make={p.make} plate={D(st, "car")} active={r === "found"} />
-          <div className="car-details flex flex-col gap-16 p-20">
+        <Card variant="primary">
+          <div className="flex flex-col gap-16 p-20">
             <div className="flex items-start justify-between gap-12">
-              <div className="flex flex-col gap-4">
-                <Typography textStyle="label-lg-semibold">{p.make}</Typography>
-                <span className="plate self-start">{fmtCar(D(st, "car"))}</span>
+              <div className="flex items-center gap-12">
+                <span className="icon-tile icon-tile-on">
+                  <Icon>
+                    <Car aria-hidden="true" />
+                  </Icon>
+                </span>
+                <div className="flex flex-col gap-4">
+                  <Typography textStyle="label-lg-semibold">{p.make}</Typography>
+                  <span className="plate">{fmtCar(D(st, "car"))}</span>
+                </div>
               </div>
               <Badge color={r === "found" ? "green" : "orange"} size="sm">
                 {r === "found" ? "Active" : "Ended"}
