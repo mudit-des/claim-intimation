@@ -1,6 +1,6 @@
 /* Small layout pieces shared by the journey screens. Everything visual comes
    from @acko/* components; the wrappers only own layout. */
-import type { ReactNode } from "react";
+import { createContext, type ReactNode } from "react";
 import { Typography } from "@acko/typography";
 import { Button } from "@acko/button";
 import { Card } from "@acko/card";
@@ -8,6 +8,18 @@ import { Progress } from "@acko/progress";
 import { ArrowLeft, Headphone, Lock, Tick } from "@acko/icons";
 import { useDemo, canContinue, stepOf } from "./store";
 import type { StepState } from "./data";
+
+/** True in the reporter-only version, where nothing sits beside the phone. */
+export const ReporterOnly = createContext(false);
+
+/** Sample values so the prototype can be driven by hand. */
+export function DemoHint({ children }: { children: ReactNode }) {
+  return (
+    <Typography textStyle="label-md-regular" color="secondary" className="demo-hint">
+      {children}
+    </Typography>
+  );
+}
 
 /** Back, step count and Help, with the step progress bar below. */
 export function FlowHeader() {

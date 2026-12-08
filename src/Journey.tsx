@@ -1,6 +1,6 @@
 /* The phone-width web journey: entry page, file for someone else, garage
    link and track a claim. One component per screen. */
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { Typography } from "@acko/typography";
 import { Button } from "@acko/button";
 import { Card } from "@acko/card";
@@ -33,7 +33,7 @@ import {
   Tracking,
   Verify,
 } from "@acko/icons";
-import { ChoiceCard, FieldCard, FlowScreen, Icon, KV, NextSteps, Timeline } from "./ui";
+import { ChoiceCard, DemoHint, FieldCard, FlowScreen, Icon, KV, NextSteps, ReporterOnly, Timeline } from "./ui";
 import { D, canContinue, claimsFor, curClaim, curIns, isFound, useDemo, viewOf, type State } from "./store";
 import {
   FAMILY,
@@ -215,6 +215,7 @@ function Otp() {
           value={D(st, "otp")}
           onChange={(v) => act.set("otp", v)}
           length={6}
+          size="sm"
           error={!!st.err}
           errorText={st.err ?? undefined}
           onResend={() => act.set("otp", "")}
@@ -274,6 +275,7 @@ function CarScreen() {
     <FlowScreen title="Find the vehicle" sub="Enter the registration number of the car." cta={found ? "Continue" : "Find the car"}>
       <FieldCard>
         <Field k="car" label="Car number" placeholder="KA05AB1234" maxLength={13} fmt={upper} />
+        {!found && <DemoHint>Try KA05AB1234 (active policy) or KA01MX9087 (policy ended). Any other number is not found.</DemoHint>}
         {!found && (
           <div className="flex flex-col gap-12">
             <Typography textStyle="body-md-medium">Type the characters you see</Typography>
@@ -602,6 +604,7 @@ function FallbackBlock() {
 
 function Done() {
   const { st, act } = useDemo();
+  const reporterOnly = useContext(ReporterOnly);
   const k = st.kind!;
   const p = st.policy!;
   const I = curIns(st);
@@ -675,9 +678,11 @@ function Done() {
       <Button variant="secondary" fullWidth iconRight={<ArrowRight aria-hidden="true" />} onClick={act.trackThis}>
         Track this claim
       </Button>
-      <Typography textStyle="label-md-regular" color="secondary" align="center">
-        The alert the insured receives is shown in the demo guide next to this screen.
-      </Typography>
+      {!reporterOnly && (
+        <Typography textStyle="label-md-regular" color="secondary" align="center">
+          The alert the insured receives is shown in the owner's view next to this screen.
+        </Typography>
+      )}
     </FlowScreen>
   );
 }
@@ -692,6 +697,7 @@ function TrackPhone() {
       <Typography textStyle="label-md-regular" color="secondary">
         Policyholders can log in to see their claims in full.
       </Typography>
+      <DemoHint>Try 9886077001 (family, can act), 9811122233 (family, view only), 9900055443 (friend, draft) or 9448099001 (garage).</DemoHint>
     </FlowScreen>
   );
 }

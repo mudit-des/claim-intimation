@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { Typography } from "@acko/typography";
-import { Badge } from "@acko/badge";
 import { Chip } from "@acko/chip";
 import { DemoProvider, useDemo } from "./store";
 import { JourneyScreen, urlFor } from "./Journey";
 import { ControlBar, LogicPanel, OwnerPanel } from "./Guide";
-import { Phone } from "./ui";
+import { Phone, ReporterOnly } from "./ui";
 
 const LOGO = "https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/ACKO%20logo%20horizontal%20Light%20BG.svg";
 
 type View = "reporter" | "owner" | "logic";
+type Version = "full" | "reporter";
+
+/* ?view=reporter opens the reporter-only version, so it can be shared as a link. */
+const readVersion = (): Version => (new URLSearchParams(location.search).get("view") === "reporter" ? "reporter" : "full");
 
 function ReporterPhone() {
   const { st } = useDemo();
@@ -51,30 +54,57 @@ function Stage() {
   );
 }
 
+/** Reporter-only version: just the phone, driven by hand. */
+function ReporterOnlyStage() {
+  return (
+    <div className="reporter-only">
+      <ReporterPhone />
+    </div>
+  );
+}
+
 export default function App() {
+  const [version, setVersion] = useState<Version>(readVersion);
+  const pick = (v: Version) => {
+    setVersion(v);
+    const url = new URL(location.href);
+    if (v === "reporter") url.searchParams.set("view", "reporter");
+    else url.searchParams.delete("view");
+    history.replaceState(null, "", url);
+  };
+  const reporterOnly = version === "reporter";
   return (
     <DemoProvider>
-      <header className="app-header">
-        <div className="section-container flex items-center gap-16 py-16">
-          <img src={LOGO} alt="ACKO" width={86} height={24} className="h-24 w-auto" />
-          <span className="app-header-rule" aria-hidden="true" />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <Typography textStyle="label-lg-semibold" truncate>
-              Claim intimation for non-policyholders
-            </Typography>
-            <Typography textStyle="label-md-regular" color="secondary" truncate>
-              Auto claims · Stage 1 prototype
-            </Typography>
+      <ReporterOnly.Provider value={reporterOnly}>
+        <header className="app-header">
+          <div className="section-container flex flex-wrap items-center gap-x-16 gap-y-12 py-16">
+            <img src={LOGO} alt="ACKO" width={86} height={24} className="h-24 w-auto" />
+            <span className="app-header-rule" aria-hidden="true" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <Typography textStyle="label-lg-semibold" truncate>
+                Claim intimation for non-policyholders
+              </Typography>
+              <Typography textStyle="label-md-regular" color="secondary" truncate>
+                Auto claims · Stage 1 prototype
+              </Typography>
+            </div>
+            <div className="version-switch" role="group" aria-label="Version">
+              <Chip label="Full demo" selected={!reporterOnly} onSelect={() => pick("full")} />
+              <Chip label="Reporter only" selected={reporterOnly} onSelect={() => pick("reporter")} />
+            </div>
           </div>
-          <Badge color="purple" size="md" className="hidden sm:inline-flex">
-            3 treatments
-          </Badge>
-        </div>
-      </header>
-      <main className="section-container flex flex-col gap-24 py-24 lg:py-32">
-        <ControlBar />
-        <Stage />
-      </main>
+        </header>
+        {reporterOnly ? (
+          <main className="section-container py-24 lg:py-32">
+            <ReporterOnlyStage />
+          </main>
+        ) : (
+          <main className="section-container flex flex-col gap-24 py-24 lg:py-32">
+            <ControlBar />
+            <Stage />
+          </main>
+        )}
+      </ReporterOnly.Provider>
     </DemoProvider>
   );
 }

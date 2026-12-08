@@ -29,6 +29,44 @@
     @apply flex-1 whitespace-nowrap md:flex-none;
   }
 
+  /* ---------- version switch + reporter-only ---------- */
+  .version-switch {
+    @apply flex w-full shrink-0 gap-8 sm:w-auto;
+  }
+  .reporter-only-main {
+    @apply py-24 lg:py-32;
+  }
+  .reporter-only {
+    @apply mx-auto flex w-full max-w-420 flex-col;
+  }
+  .reporter-only .phone {
+    height: min(820px, calc(100dvh - 160px));
+  }
+  /* On a real phone the journey is the page: no frame around it */
+  @media (max-width: 639px) {
+    .reporter-only-main {
+      @apply p-0;
+    }
+    /* !important: the caption's own `flex` utility would otherwise win */
+    .reporter-only figcaption,
+    .reporter-only .phone-status {
+      display: none !important;
+    }
+    .reporter-only .phone {
+      /* fill the screen under the two-row header so the CTA stays at the bottom */
+      height: calc(100dvh - 128px);
+      min-height: 480px;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+  .demo-hint {
+    @apply px-12 py-8;
+    border-radius: var(--radiusLg, 8px);
+    background: var(--surfacePageSecondary);
+  }
+
   /* ---------- stage ---------- */
   .view-switch {
     @apply flex flex-wrap gap-8 lg:hidden;
