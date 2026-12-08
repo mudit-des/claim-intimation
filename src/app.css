@@ -29,36 +29,45 @@
     @apply flex-1 whitespace-nowrap md:flex-none;
   }
 
-  /* ---------- version switch + reporter-only ---------- */
+  /* ---------- version switch ---------- */
   .version-switch {
     @apply flex w-full shrink-0 gap-8 sm:w-auto;
   }
-  .reporter-only-main {
-    @apply py-24 lg:py-32;
+  /* Reporter-only version: a responsive web page, no phone frame */
+  .proto-strip {
+    @apply flex items-center justify-between gap-12 px-16;
+    height: 36px;
+    background: var(--surfacePageInverse, #141414);
+    color: var(--textInverseDefault, #fff);
+    font-size: 12px;
   }
-  .reporter-only {
-    @apply mx-auto flex w-full max-w-420 flex-col;
+  .proto-strip button {
+    @apply shrink-0 font-medium whitespace-nowrap underline underline-offset-2;
+    cursor: pointer;
   }
-  .reporter-only .phone {
-    height: min(820px, calc(100dvh - 160px));
+  .web-flow {
+    min-height: calc(100dvh - 36px);
+    background: var(--surfacePageSecondary);
   }
-  /* On a real phone the journey is the page: no frame around it */
-  @media (max-width: 639px) {
-    .reporter-only-main {
-      @apply p-0;
+  .web-flow-col {
+    @apply mx-auto flex w-full max-w-560 flex-col;
+    min-height: calc(100dvh - 36px);
+    background: var(--surfacePagePrimary);
+  }
+  .web-flow-col > * {
+    flex: 1;
+  }
+  @media (min-width: 640px) {
+    .web-flow {
+      @apply py-24;
     }
-    /* !important: the caption's own `flex` utility would otherwise win */
-    .reporter-only figcaption,
-    .reporter-only .phone-status {
-      display: none !important;
+    .web-flow-col {
+      @apply overflow-hidden;
+      border-radius: var(--radius2xl, 16px);
+      box-shadow: var(--shadowXs);
     }
-    .reporter-only .phone {
-      /* fill the screen under the two-row header so the CTA stays at the bottom */
-      height: calc(100dvh - 128px);
-      min-height: 480px;
-      border: 0;
-      border-radius: 0;
-      box-shadow: none;
+    .web-flow-col {
+      min-height: calc(100dvh - 36px - 48px);
     }
   }
   .demo-hint {

@@ -36,6 +36,7 @@
 @import "@acko/css/toggle.css";
 @import "@acko/css/typography.css";
 @import "./app.css";
+@import "./acko-home.css";
 
 /* Compatibility shim: some @acko/css 4.0.3 stylesheets still reference tokens
    that @acko/tokens 4.0.3 doesn't define. Without these, Surface backgrounds,

@@ -1,6 +1,7 @@
 /* The phone-width web journey: entry page, file for someone else, garage
    link and track a claim. One component per screen. */
 import { useContext, useEffect, useRef } from "react";
+import { AckoHome } from "./AckoHome";
 import { Typography } from "@acko/typography";
 import { Button } from "@acko/button";
 import { Card } from "@acko/card";
@@ -77,50 +78,6 @@ function Field({
 function MobileField({ k = "mobile", label = "Mobile number" }: { k?: string; label?: string }) {
   return (
     <Field k={k} label={label} inputType="phone" maxLength={10} fmt={digits} placeholder="10-digit mobile number" />
-  );
-}
-
-/* ---------------- homepage (unchanged today) ---------------- */
-function Home() {
-  const { act } = useDemo();
-  const products: [string, string, string][] = [
-    ["Car insurance", "Simple prices. Fast claims.", "Starting at just ₹2094*"],
-    ["Health insurance", "100% hospital bill payments. No deductions.", "From ₹657/month"],
-    ["Term life insurance", "Coverage from ₹25 L to ₹100 Cr", "Pure life cover"],
-    ["Bike insurance", "Insure your bike or scooter in just 1 minute", "Starting at just ₹457*"],
-  ];
-  return (
-    <div className="flex flex-col gap-24 px-16 py-16">
-      <div className="flex items-center justify-between">
-        <img src={LOGO} alt="ACKO" width={86} height={24} className="h-24 w-auto" />
-        <Button size="sm" variant="secondary" onClick={() => act.go("entry")}>
-          Claims
-        </Button>
-      </div>
-      <Typography textStyle="heading-lg" as="h1" className="text-balance">
-        Have an award-winning insurer by your side
-      </Typography>
-      <div className="grid grid-cols-2 gap-12">
-        {products.map(([t, d, p]) => (
-          <Card key={t} variant="primary">
-            <div className="flex h-full flex-col gap-8 p-16">
-              <Typography textStyle="label-lg-semibold">{t}</Typography>
-              <Typography textStyle="label-md-regular" color="secondary">
-                {d}
-              </Typography>
-              <div className="mt-auto pt-4">
-                <Badge color="green" size="sm">
-                  {p}
-                </Badge>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
-      <Typography textStyle="label-md-regular" color="secondary" align="center">
-        Sample homepage for the prototype. Nothing is sent anywhere.
-      </Typography>
-    </div>
   );
 }
 
@@ -803,7 +760,7 @@ function TrackClaim() {
 
 /* ---------------- router ---------------- */
 const SCREENS: Record<State["screen"], () => React.JSX.Element> = {
-  home: Home,
+  home: AckoHome,
   entry: Entry,
   login: Login,
   ob_details: ObDetails,

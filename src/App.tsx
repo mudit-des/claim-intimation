@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Typography } from "@acko/typography";
 import { Chip } from "@acko/chip";
 import { DemoProvider, useDemo } from "./store";
@@ -55,11 +55,25 @@ function Stage() {
 }
 
 /** Reporter-only version: just the phone, driven by hand. */
-function ReporterOnlyStage() {
+/** Reporter-only version: a plain responsive web page, no phone frame.
+    The homepage is full width like acko.com; flow screens sit in a column. */
+function ReporterWeb() {
+  const { st } = useDemo();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [st.screen]);
+  if (st.screen === "home")
+    return (
+      <main className="web-home">
+        <JourneyScreen />
+      </main>
+    );
   return (
-    <div className="reporter-only">
-      <ReporterPhone />
-    </div>
+    <main className="web-flow">
+      <div className="web-flow-col" key={st.screen}>
+        <JourneyScreen />
+      </div>
+    </main>
   );
 }
 
@@ -76,33 +90,41 @@ export default function App() {
   return (
     <DemoProvider>
       <ReporterOnly.Provider value={reporterOnly}>
-        <header className="app-header">
-          <div className="section-container flex flex-wrap items-center gap-x-16 gap-y-12 py-16">
-            <img src={LOGO} alt="ACKO" width={86} height={24} className="h-24 w-auto" />
-            <span className="app-header-rule" aria-hidden="true" />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <Typography textStyle="label-lg-semibold" truncate>
-                Claim intimation for non-policyholders
-              </Typography>
-              <Typography textStyle="label-md-regular" color="secondary" truncate>
-                Auto claims · Stage 1 prototype
-              </Typography>
-            </div>
-            <div className="version-switch" role="group" aria-label="Version">
-              <Chip label="Full demo" selected={!reporterOnly} onSelect={() => pick("full")} />
-              <Chip label="Reporter only" selected={reporterOnly} onSelect={() => pick("reporter")} />
-            </div>
-          </div>
-        </header>
         {reporterOnly ? (
-          <main className="section-container py-24 lg:py-32">
-            <ReporterOnlyStage />
-          </main>
+          <>
+            <div className="proto-strip">
+              <span className="truncate">Prototype · reporter's view</span>
+              <button type="button" onClick={() => pick("full")}>
+                Full demo
+              </button>
+            </div>
+            <ReporterWeb />
+          </>
         ) : (
-          <main className="section-container flex flex-col gap-24 py-24 lg:py-32">
-            <ControlBar />
-            <Stage />
-          </main>
+          <>
+            <header className="app-header">
+              <div className="section-container flex flex-wrap items-center gap-x-16 gap-y-12 py-16">
+                <img src={LOGO} alt="ACKO" width={86} height={24} className="h-24 w-auto" />
+                <span className="app-header-rule" aria-hidden="true" />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <Typography textStyle="label-lg-semibold" truncate>
+                    Claim intimation for non-policyholders
+                  </Typography>
+                  <Typography textStyle="label-md-regular" color="secondary" truncate>
+                    Auto claims · Stage 1 prototype
+                  </Typography>
+                </div>
+                <div className="version-switch" role="group" aria-label="Version">
+                  <Chip label="Full demo" selected={!reporterOnly} onSelect={() => pick("full")} />
+                  <Chip label="Reporter only" selected={reporterOnly} onSelect={() => pick("reporter")} />
+                </div>
+              </div>
+            </header>
+            <main className="section-container flex flex-col gap-24 py-24 lg:py-32">
+              <ControlBar />
+              <Stage />
+            </main>
+          </>
         )}
       </ReporterOnly.Provider>
     </DemoProvider>
