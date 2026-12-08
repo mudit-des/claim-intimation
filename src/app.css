@@ -447,32 +447,3 @@ label {
   }
 }
 
-/* ---------- reporter-only: state pills under the prototype strip ---------- */
-@layer components {
-  .proto-states {
-    border-bottom: 1px solid var(--borderDefaultSubtle);
-    background: var(--surfacePagePrimary);
-  }
-  .proto-states .state-pills {
-    @apply mx-auto gap-8 px-16 py-12 md:px-24;
-    max-width: 1040px;
-  }
-  @media (max-width: 767px) {
-    .proto-states .state-row {
-      gap: 6px;
-    }
-    .proto-states .state-chips {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      margin-inline: -16px;
-      padding-inline: 16px;
-      scrollbar-width: none;
-    }
-    .proto-states .state-chips::-webkit-scrollbar {
-      display: none;
-    }
-    .proto-states .state-chips > * {
-      flex-shrink: 0;
-    }
-  }
-}
