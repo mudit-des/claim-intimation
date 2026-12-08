@@ -1,0 +1,129 @@
+/* ACKO's current web style (acko.com, Dec 2026), layered over the @acko
+   design-system components so they read like the live site:
+   - black buttons, 8px corners on buttons and fields
+   - neutral greys in place of the purple brand ramp
+   - squared chips, OTP cells, dropdowns; 12px cards
+   Loaded last. Values measured on acko.com/car-insurance and /authn/v1/signin. */
+
+:root:root {
+  /* Ink and neutrals (acko.com text is rgb(4, 2, 34); buttons are near-black). */
+  --ackoInk: #121212;
+  --ackoInkHover: #2b2b30;
+  --ackoInkActive: #000;
+  --ackoLine: rgb(224, 224, 232);
+  --ackoLineStrong: rgb(194, 194, 204);
+
+  /* Brand ramp → ink ramp, so every "brand" role goes black / grey. */
+  --brandPrimary50: #f7f7f8;
+  --brandPrimary100: #f1f1f3;
+  --brandPrimary150: #e8e8ec;
+  --brandPrimary200: #dadadf;
+  --brandPrimary300: #bdbdc4;
+  --brandPrimary400: #9a9aa3;
+  --brandPrimary500: #6b6b74;
+  --brandPrimary600: var(--ackoInk);
+  --brandPrimary700: var(--ackoInk);
+  --brandPrimary800: var(--ackoInkActive);
+  --brandPrimary850: var(--ackoInkActive);
+  --brandPrimary900: var(--ackoInkHover);
+  --brandPrimary950: var(--ackoInk);
+  --brandSecondary200: #f7f7f8;
+  --brandSecondary300: #f1f1f3;
+  --brandSecondary400: #e8e8ec;
+  --brandSecondary500: #9a9aa3;
+  --brandSecondary600: var(--ackoInk);
+  --brandSecondary700: var(--ackoInk);
+  --brandSecondary800: var(--ackoInkActive);
+  --brandSecondary900: var(--ackoInkActive);
+  --brandAlphaNone: var(--alphaGreyA00);
+  --brandAlphaSubtle: var(--alphaGreyA50);
+  --brandAlphaWash: var(--alphaGreyA50);
+  --brandAlphaLight: var(--alphaGreyA100);
+  --brandAlphaMedium: var(--alphaGreyA150);
+  --brandAlphaBold: var(--alphaGreyA300);
+  --brandAlphaStrong: var(--alphaGreyA600);
+
+  /* Shape: squared, like acko.com. */
+  --brandRadiusButton: 8px;
+  --brandRadiusCard: 12px;
+
+  /* Buttons: solid black primary; white secondary with a black outline. */
+  --buttonFillSecondaryDefault: #fff;
+  --buttonFillSecondaryHover: #f5f5f5;
+  --buttonFillSecondaryActive: #ebebeb;
+  --buttonFillSecondaryText: var(--ackoInk);
+  --buttonBorderSecondaryDefault: var(--ackoInk);
+
+  /* Fields: 1px light border, black on focus. */
+  --inputFieldBorder: var(--ackoLine);
+  --inputFieldBorderHover: var(--ackoLineStrong);
+  --inputFieldBorderFilled: var(--ackoLine);
+  --inputFieldBorderFocus: var(--ackoInk);
+  --inputFieldFocusRing: transparent;
+  --inputFieldLabelTextActive: var(--textPrimary);
+  --dropdownFocusRing: transparent;
+  --otpBorder: var(--ackoLine);
+  --otpFocusBorder: var(--ackoInk);
+
+  /* Choice chips: grey outline, black when selected. */
+  --chipSelectorBorder: var(--ackoLine);
+  --chipSelectorHoverBorder: var(--ackoLineStrong);
+  --chipSelectorHoverText: var(--ackoInk);
+  --chipSelectorPressedBorder: var(--ackoInk);
+  --chipSelectorSelectedBg: #f5f5f5;
+  --chipSelectorSelectedBorder: var(--ackoInk);
+  --chipSelectorSelectedText: var(--ackoInk);
+  --chipSelectorSelectedIcon: var(--ackoInk);
+  --chipSelectorText: var(--ackoInk);
+
+  --cardFillAccent: #f5f5f5;
+}
+
+/* Primary button: drop the DS gradient hairline. */
+.acko-button-primary::before {
+  display: none;
+}
+.acko-button {
+  font-weight: 600;
+}
+
+/* Squared fields and controls. */
+.acko-text-input-wrapper,
+.acko-dropdown-trigger,
+.acko-textarea-field,
+.acko-otp-cell,
+.acko-dropdown-menu-floating,
+.acko-chip {
+  border-radius: 8px;
+}
+.acko-text-input-wrapper:focus-within,
+.acko-dropdown-trigger:focus-visible,
+.acko-textarea-field:focus-within {
+  border-color: var(--ackoInk);
+  box-shadow: none;
+}
+
+/* Cards: 12px like acko.com's tiles, hairline border, no heavy shadow. */
+.acko-card {
+  border-radius: 12px;
+}
+.acko-card__media--inset .acko-card__media-frame,
+.acko-card__note {
+  border-radius: 8px;
+}
+.acko-card__action--stretched > :is(a, button)::after {
+  border-radius: 12px;
+}
+:root:root {
+  --cardBorderDefault: var(--ackoLine);
+  --cardBorderSecondary: var(--ackoLine);
+}
+.acko-card.acko-card:is(.acko-card--primary, .acko-card--secondary, .acko-card--accent, .acko-card--muted) {
+  border: 1px solid var(--ackoLine);
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .acko-card.acko-card--tappable:hover:not(:disabled) {
+    border-color: var(--ackoLineStrong);
+  }
+}

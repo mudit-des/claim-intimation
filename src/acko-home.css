@@ -902,7 +902,7 @@
   padding: 8px 16px;
   border: 0;
   border-radius: 8px;
-  background: rgb(15, 164, 87);
+  background: var(--ackoInk, #121212);
   color: #fff;
   font: inherit;
   font-size: 16px;
@@ -911,13 +911,14 @@
   transition: background 0.15s ease-out, transform 0.1s ease-out;
 }
 .signin .signin-btn:hover:not(:disabled) {
-  background: rgb(12, 140, 74);
+  background: var(--ackoInkHover, #2b2b30);
 }
 .signin .signin-btn:active:not(:disabled) {
   transform: scale(0.98);
 }
 .signin .signin-btn:disabled {
-  background: rgb(180, 224, 200);
+  background: var(--surfaceControlDisabled, #e8e8ec);
+  color: var(--textDisabled, #9a9aa3);
   cursor: not-allowed;
 }
 .signin .signin-btn:focus-visible,
