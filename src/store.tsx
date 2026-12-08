@@ -637,36 +637,34 @@ function makeActions(update: (fn: (s: State) => void) => void) {
         next[s.screen]?.(s);
         if (wasCar && s.screen === "car" && isFound(s)) next.car!(s);
       }),
-    /** Skip: always move to the next step. Uses what the person entered when
-        it gets them through; otherwise fills sample answers and continues. */
+    /** Next (header): if this step's answers get the person through, go to
+        the next step. Otherwise fill the step with sample answers and stay, so
+        they can see it filled; a second tap moves on. */
     skip: () =>
       update((s) => {
         if (!canSkip(s)) return;
         const from = s.screen;
-        const advance = (x: State) => {
-          const wasCar = x.screen === "car";
-          next[x.screen]?.(x);
-          if (wasCar && x.screen === "car" && isFound(x)) next.car!(x);
-        };
-        // 1. Their own answers, tried on a copy so a dead end changes nothing.
+        // 1. Answers on screen: tried on a copy so a dead end changes nothing.
         const noClaims = from === "tr_phone" && claimsFor(s, D(s, "mobile")).length === 0;
         if (canContinue(s) && !noClaims) {
           const t = structuredClone(s);
-          advance(t);
+          const wasCar = t.screen === "car";
+          next[t.screen]?.(t);
+          if (wasCar && t.screen === "car" && isFound(t)) next.car!(t);
           if (t.screen !== from) return void Object.assign(s, t);
         }
-        // 2. Sample answers.
+        // 2. Fill with sample answers and stay on this step.
         const keep = s.scn;
         if (SC[s.scn].j !== s.j) s.scn = SAMPLE_FOR[s.j!];
         if (from === "gnew" && !SC[s.scn].gname) s.scn = "G2";
         s.err = null;
         fill[from]?.(s);
         if (from === "entry" && !mobOk(D(s, "lmobile"))) s.d.lmobile = SC.P1.mobile;
+        if (from === "tr_phone" && claimsFor(s, D(s, "mobile")).length === 0) s.d.mobile = SC.T1.mobile;
         if (from === "tr_list" && !D(s, "trsel")) {
           s.d.mobile = SC.T1.mobile;
           fill.tr_list!(s);
         }
-        if (canContinue(s)) advance(s);
         s.scn = keep;
       }),
     ins: (fn: (I: Ins, s: State) => void) =>
