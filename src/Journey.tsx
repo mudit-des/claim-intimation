@@ -1,0 +1,756 @@
+/* The phone-width web journey: entry page, file for someone else, garage
+   link and track a claim. One component per screen. */
+import { useEffect, useRef } from "react";
+import { Typography } from "@acko/typography";
+import { Button } from "@acko/button";
+import { Card } from "@acko/card";
+import { Badge } from "@acko/badge";
+import { Alert } from "@acko/alert";
+import { TextInput } from "@acko/text-input";
+import { OtpInput } from "@acko/otp-input";
+import { RadioGroup } from "@acko/radio";
+import { Drawer } from "@acko/drawer";
+import { Chip } from "@acko/chip";
+import { Progress } from "@acko/progress";
+import { Separator } from "@acko/separator";
+import {
+  ArrowRight,
+  Car,
+  ChevronRight,
+  Close,
+  Garage,
+  Profile,
+  Refresh,
+  Tick,
+  Time,
+  Tracking,
+} from "@acko/icons";
+import { FieldCard, FlowScreen, Icon, KV, Timeline } from "./ui";
+import { D, claimsFor, curClaim, curIns, isFound, useDemo, viewOf, type State } from "./store";
+import {
+  FAMILY,
+  POLICIES,
+  REASONS,
+  REL,
+  ROLE,
+  fmtCar,
+  idHint,
+  idPh,
+  idRx,
+  maskMobile,
+  roleNote,
+  type IdType,
+} from "./data";
+
+const LOGO = "https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/ACKO%20logo%20horizontal%20Light%20BG.svg";
+const digits = (v: string) => v.replace(/\D/g, "");
+const upper = (v: string) => v.toUpperCase();
+
+/** Controlled TextInput bound to a key in the demo draft. */
+function Field({
+  k,
+  label,
+  fmt,
+  ...rest
+}: { k: string; label: string; fmt?: (v: string) => string } & Omit<React.ComponentProps<typeof TextInput>, "value" | "onChange" | "label">) {
+  const { st, act } = useDemo();
+  return (
+    <TextInput
+      label={label}
+      value={D(st, k)}
+      onChange={(e) => act.set(k, fmt ? fmt(e.target.value) : e.target.value)}
+      autoComplete="off"
+      spellCheck={false}
+      {...rest}
+    />
+  );
+}
+
+function MobileField({ k = "mobile", label = "Mobile number" }: { k?: string; label?: string }) {
+  return (
+    <Field k={k} label={label} inputType="phone" maxLength={10} fmt={digits} placeholder="10-digit mobile number" />
+  );
+}
+
+/* ---------------- homepage (unchanged today) ---------------- */
+function Home() {
+  const { act } = useDemo();
+  const products: [string, string, string][] = [
+    ["Car insurance", "Simple prices. Fast claims.", "Starting at just ₹2094*"],
+    ["Health insurance", "100% hospital bill payments. No deductions.", "From ₹657/month"],
+    ["Term life insurance", "Coverage from ₹25 L to ₹100 Cr", "Pure life cover"],
+    ["Bike insurance", "Insure your bike or scooter in just 1 minute", "Starting at just ₹457*"],
+  ];
+  return (
+    <div className="flex flex-col gap-24 px-16 py-16">
+      <div className="flex items-center justify-between">
+        <img src={LOGO} alt="ACKO" width={86} height={24} className="h-24 w-auto" />
+        <Button size="sm" variant="secondary" onClick={() => act.go("entry")}>
+          Claims
+        </Button>
+      </div>
+      <Typography textStyle="heading-lg" as="h1" className="text-balance">
+        Have an award-winning insurer by your side
+      </Typography>
+      <div className="grid grid-cols-2 gap-12">
+        {products.map(([t, d, p]) => (
+          <Card key={t} variant="primary">
+            <div className="flex h-full flex-col gap-8 p-16">
+              <Typography textStyle="label-lg-semibold">{t}</Typography>
+              <Typography textStyle="label-md-regular" color="secondary">
+                {d}
+              </Typography>
+              <div className="mt-auto pt-4">
+                <Badge color="green" size="sm">
+                  {p}
+                </Badge>
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+      <Typography textStyle="label-md-regular" color="secondary" align="center">
+        Sample homepage for the prototype. Nothing is sent anywhere.
+      </Typography>
+    </div>
+  );
+}
+
+/* ---------------- claims entry ---------------- */
+function RouteCard({ icon, title, desc, onTap }: { icon: React.ReactNode; title: string; desc: string; onTap: () => void }) {
+  return (
+    <Card variant="primary" onTap={onTap} semanticLabel={title}>
+      <div className="flex items-center gap-12 p-16 text-left">
+        <span className="icon-tile">
+          <Icon>{icon}</Icon>
+        </span>
+        <div className="flex flex-1 flex-col gap-2">
+          <Typography textStyle="label-lg-semibold">{title}</Typography>
+          <Typography textStyle="label-md-regular" color="secondary">
+            {desc}
+          </Typography>
+        </div>
+        <Icon size={16}>
+          <ChevronRight aria-hidden="true" />
+        </Icon>
+      </div>
+    </Card>
+  );
+}
+
+function Entry() {
+  const { act } = useDemo();
+  return (
+    <FlowScreen cta="Log in" header={false}>
+      <div className="flex flex-col gap-24 pt-16">
+        <img src={LOGO} alt="ACKO" width={86} height={24} className="h-24 w-auto self-start" />
+        <Typography textStyle="heading-lg" as="h1">
+          Log in with your phone number
+        </Typography>
+        <FieldCard>
+          <MobileField k="lmobile" />
+        </FieldCard>
+      </div>
+      <div className="flex flex-col gap-12">
+        <Typography textStyle="label-lg-semibold" as="h2" color="secondary">
+          Not the policyholder?
+        </Typography>
+        <RouteCard icon={<Profile aria-hidden="true" />} title="File a claim for someone else" desc="Family, a friend or anyone with the car" onTap={() => act.journey("ob")} />
+        <RouteCard icon={<Garage aria-hidden="true" />} title="Report as a garage" desc="Report a customer's car" onTap={() => act.journey("g")} />
+        <RouteCard icon={<Tracking aria-hidden="true" />} title="Track a claim" desc="Claims you raised or follow" onTap={() => act.journey("tr")} />
+      </div>
+    </FlowScreen>
+  );
+}
+
+function Login() {
+  return (
+    <FlowScreen title="Your claims as a policyholder" cta="Back to the claims page" ctaDisabled={false}>
+      <Alert variant="info" title="Current FNOL for logged-in users">
+        Not rebuilt in this prototype. Policyholders with the policy on their Acko account continue in the existing app and website flow.
+      </Alert>
+    </FlowScreen>
+  );
+}
+
+/* ---------------- file for someone else ---------------- */
+function ObDetails() {
+  return (
+    <FlowScreen title="Enter your mobile number" sub="We will send a code to confirm it. We also use it to keep you updated on this claim." cta="Send code">
+      <FieldCard>
+        <MobileField />
+      </FieldCard>
+    </FlowScreen>
+  );
+}
+
+function Otp() {
+  const { st, act } = useDemo();
+  return (
+    <FlowScreen title="Enter the 6-digit code" sub={`Sent to ${maskMobile(st.otpFor)}`} cta="Verify">
+      <FieldCard>
+        <OtpInput
+          value={D(st, "otp")}
+          onChange={(v) => act.set("otp", v)}
+          length={6}
+          error={!!st.err}
+          errorText={st.err ?? undefined}
+          onResend={() => act.set("otp", "")}
+          aria-label="6-digit code"
+        />
+        <Typography textStyle="label-md-regular" color="secondary">
+          Demo code: 123456
+        </Typography>
+      </FieldCard>
+    </FlowScreen>
+  );
+}
+
+function Captcha({ text }: { text: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c || !text) return;
+    const x = c.getContext("2d")!;
+    const cs = getComputedStyle(document.documentElement);
+    const line = cs.getPropertyValue("--borderBrandDefault").trim();
+    const ink = cs.getPropertyValue("--textPrimary").trim();
+    x.clearRect(0, 0, c.width, c.height);
+    x.strokeStyle = line;
+    x.globalAlpha = 0.4;
+    for (let i = 0; i < 5; i++) {
+      x.beginPath();
+      x.moveTo(Math.random() * 150, Math.random() * 46);
+      x.bezierCurveTo(Math.random() * 150, Math.random() * 46, Math.random() * 150, Math.random() * 46, Math.random() * 150, Math.random() * 46);
+      x.lineWidth = 1.5;
+      x.stroke();
+    }
+    x.globalAlpha = 1;
+    x.fillStyle = ink;
+    x.font = `600 26px ${cs.getPropertyValue("--brandTypefaceFont") || "sans-serif"}`;
+    x.textBaseline = "middle";
+    [...text].forEach((ch, i) => {
+      x.save();
+      x.translate(14 + i * 26, 24 + (Math.random() * 8 - 4));
+      x.rotate((Math.random() - 0.5) * 0.5);
+      x.fillText(ch, 0, 0);
+      x.restore();
+    });
+  }, [text]);
+  return <canvas ref={ref} width={150} height={46} className="captcha" role="img" aria-label="Captcha characters" />;
+}
+
+function CarScreen() {
+  const { st, act } = useDemo();
+  useEffect(() => {
+    if (!st.cap) act.newCaptcha();
+  }, [st.cap, act]);
+  const r = D(st, "carResult");
+  const p = st.policy;
+  const found = isFound(st);
+  return (
+    <FlowScreen title="Find the vehicle" sub="Enter the registration number of the car." cta={found ? "Continue" : "Find the car"}>
+      <FieldCard>
+        <Field k="car" label="Car number" placeholder="KA05AB1234" maxLength={13} fmt={upper} />
+        {!found && (
+          <div className="flex flex-col gap-12">
+            <Typography textStyle="body-md-medium">Type the characters you see</Typography>
+            <div className="flex items-center gap-12">
+              <Captcha text={st.cap ?? ""} />
+              <Button variant="ghost" size="sm" iconOnly iconLeft={<Refresh aria-hidden="true" />} aria-label="New captcha" onClick={act.newCaptcha}>
+                New captcha
+              </Button>
+            </div>
+            <Field k="captcha" label="Characters" placeholder="5 characters" maxLength={5} fmt={upper} errorText={st.err ?? undefined} />
+          </div>
+        )}
+      </FieldCard>
+      {found && p && (
+        <Card variant="primary">
+          <div className="flex flex-col gap-16 p-20">
+            <div className="flex items-center gap-12">
+              <span className="icon-tile">
+                <Icon>
+                  <Car aria-hidden="true" />
+                </Icon>
+              </span>
+              <div className="flex flex-col gap-2">
+                <Typography textStyle="label-lg-semibold">{p.make}</Typography>
+                <Typography textStyle="label-md-regular" color="secondary">
+                  {fmtCar(D(st, "car"))}
+                </Typography>
+              </div>
+            </div>
+            <KV rows={[["Insured", p.mask], ["Policy", r === "found" ? `Active until ${p.until}` : `Ended on ${p.until}`]]} />
+          </div>
+        </Card>
+      )}
+      {r === "expired" && (
+        <Alert variant="warning">The policy has ended. We will still record this, and cover for the date of loss is checked after intimation.</Alert>
+      )}
+      {r === "none" && <Alert variant="error">We could not find an Acko policy for this number. Check the number and try again.</Alert>}
+    </FlowScreen>
+  );
+}
+
+function Relationship() {
+  const { st, act } = useDemo();
+  const top = D(st, "top");
+  const rel = D(st, "rel");
+  return (
+    <FlowScreen title="How are you connected to the owner?" sub="We use this to reach the owner and keep everyone updated." cta="Continue">
+      <FieldCard>
+        <RadioGroup
+          label="Your relationship to the owner"
+          variant="card"
+          value={top}
+          onChange={act.pickTop}
+          options={[
+            { value: "self", label: "Myself", description: "From a different number" },
+            { value: "relative", label: "A relative", description: top === "relative" && rel ? REL[rel].l : "Spouse, parent, child, sibling and more" },
+            { value: "friend", label: "A friend or neighbour" },
+            { value: "other", label: "Other" },
+          ]}
+        />
+        {top === "self" && (
+          <Alert variant="info" layout="inline">
+            Using a new number? You can also log in for the full journey.
+          </Alert>
+        )}
+        <Field k="name" label="Your name" placeholder="Full name" maxLength={60} inputType="name" />
+      </FieldCard>
+      <Drawer open={st.relSheet} onClose={() => act.patch({ relSheet: false })} side="bottom" title="Which relative?">
+        <RadioGroup
+          label="Relative"
+          variant="card"
+          value={FAMILY.includes(rel) ? rel : ""}
+          onChange={act.pickRelative}
+          options={FAMILY.map((k) => ({ value: k, label: REL[k].l }))}
+        />
+      </Drawer>
+    </FlowScreen>
+  );
+}
+
+/* ---------------- garage link ---------------- */
+function GarageId() {
+  const { st, act } = useDemo();
+  const t = (D(st, "idType") || "gst") as IdType;
+  const v = D(st, "gst");
+  const bad = v.length >= 8 && !idRx[t].test(v);
+  const labels: Record<IdType, string> = { gst: "GSTIN", pan: "Business PAN", udyam: "Udyam registration number" };
+  return (
+    <FlowScreen title="Introduce your garage" sub="We use your registration ID to find your garage in Acko's records." cta="Find my garage">
+      <FieldCard>
+        <div className="flex flex-wrap gap-8" role="group" aria-label="ID type">
+          {(["gst", "pan", "udyam"] as IdType[]).map((x) => (
+            <Chip
+              key={x}
+              label={x === "gst" ? "GSTIN" : x === "pan" ? "PAN" : "Udyam"}
+              selected={t === x}
+              onSelect={() => {
+                act.set("idType", x);
+                act.set("gst", "");
+              }}
+            />
+          ))}
+        </div>
+        <Field
+          k="gst"
+          label={labels[t]}
+          placeholder={idPh[t]}
+          maxLength={t === "udyam" ? 19 : 15}
+          fmt={upper}
+          helperText={idHint[t]}
+          errorText={bad ? "That ID does not look right. Check it and try again." : undefined}
+        />
+      </FieldCard>
+    </FlowScreen>
+  );
+}
+
+function Contacts() {
+  const { st, act } = useDemo();
+  const g = st.garage!;
+  const sel = D(st, "contactSel");
+  return (
+    <FlowScreen title="We found your garage" cta="Send code">
+      <Card variant="primary">
+        <div className="flex items-center gap-12 p-20">
+          <span className="icon-tile">
+            <Icon>
+              <Garage aria-hidden="true" />
+            </Icon>
+          </span>
+          <div className="flex flex-col gap-2">
+            <Typography textStyle="label-lg-semibold">{g.name}</Typography>
+            <Typography textStyle="label-md-regular" color="secondary">
+              {g.area} · {g.tier}
+            </Typography>
+          </div>
+        </div>
+      </Card>
+      <FieldCard>
+        <RadioGroup
+          label="Who is reporting this claim?"
+          variant="card"
+          value={sel}
+          onChange={(v) => act.set("contactSel", v)}
+          options={[
+            ...g.contacts.map((c) => ({ value: c.id, label: c.name, description: `${c.role} · ${c.mask}` })),
+            { value: "new", label: "Add a new contact", description: "Someone else at the garage" },
+          ]}
+        />
+        {sel === "new" && (
+          <>
+            <Field k="cname" label="Name" placeholder="Full name" inputType="name" maxLength={60} />
+            <MobileField k="cmobile" />
+            <Field k="cemail" label="Email address" inputType="email" placeholder="name@garage.com" maxLength={80} />
+          </>
+        )}
+      </FieldCard>
+    </FlowScreen>
+  );
+}
+
+function NewGarage() {
+  return (
+    <FlowScreen title="Tell us about your garage" cta="Send code">
+      <Alert variant="warning">We could not find this ID in our records. Add your details and carry on.</Alert>
+      <FieldCard>
+        <Field k="gst" label="Registration ID" readOnly />
+        <Field k="gname" label="Garage name" placeholder="Name on the signboard" maxLength={80} />
+        <Field k="addr" label="Address" placeholder="Street and area" maxLength={120} />
+        <div className="grid grid-cols-1 gap-20 sm:grid-cols-2">
+          <Field k="city" label="City" placeholder="City" maxLength={40} />
+          <Field k="pin" label="PIN code" inputType="pincode" placeholder="6 digits" maxLength={6} fmt={digits} />
+        </div>
+      </FieldCard>
+      <FieldCard>
+        <Typography textStyle="label-lg-semibold" as="h2">
+          Your details
+        </Typography>
+        <Field k="cname" label="Your name" placeholder="Full name" inputType="name" maxLength={60} />
+        <MobileField k="cmobile" />
+        <Field k="cemail" label="Email address" inputType="email" placeholder="name@garage.com" maxLength={80} />
+      </FieldCard>
+    </FlowScreen>
+  );
+}
+
+/* ---------------- loss details (reused FNOL, sample answers) ---------------- */
+function SampleCard({ rows }: { rows: [string, string][] }) {
+  return (
+    <Card variant="primary">
+      <div className="flex flex-col gap-16 p-20">
+        <div>
+          <Badge color="grey" size="sm">
+            Sample input
+          </Badge>
+        </div>
+        <KV rows={rows} />
+      </div>
+    </Card>
+  );
+}
+
+function Inputs() {
+  const { st } = useDemo();
+  const g = st.j === "g";
+  const C = st.treat === "C";
+  return (
+    <FlowScreen title="Accident details and car location" sub="Same questions as the app. Sample answers are filled in for this demo." cta="Submit">
+      <SampleCard
+        rows={[
+          ["What happened", D(st, "text")],
+          ["When", "Yesterday evening"],
+          ["Who was driving", g ? "The customer" : "Me"],
+          ["Car is", `${g ? "At our garage" : "With me"}, ${D(st, "loc")}. Can be driven.`],
+        ]}
+      />
+      {C ? (
+        <Alert variant="info">The reporter does not choose the garage. The insured reviews these details and picks one.</Alert>
+      ) : (
+        <SampleCard rows={[["Garage", D(st, "gsel")]]} />
+      )}
+    </FlowScreen>
+  );
+}
+
+/* ---------------- confirmation ---------------- */
+function HeroIcon({ tone }: { tone: "ok" | "amber" | "bad" }) {
+  return (
+    <span className={`hero-icon hero-${tone}`}>
+      <Icon size={32}>{tone === "ok" ? <Tick aria-hidden="true" /> : tone === "bad" ? <Close aria-hidden="true" /> : <Time aria-hidden="true" />}</Icon>
+    </span>
+  );
+}
+
+function FallbackBlock() {
+  const { st, act } = useDemo();
+  const I = curIns(st);
+  const k = st.kind;
+  if (!I) return null;
+  if (I.result === "denied")
+    return (
+      <Alert variant="error">
+        {I.via === "call" ? "Acko could not verify this claim on the call. It is closed and the insured is informed." : "The insured denied this claim. It is closed."}
+      </Alert>
+    );
+  if (I.result === "confirmed")
+    return (
+      <Alert variant="success">
+        {I.via === "call"
+          ? "Acko verified this claim on the call. The draft is now a live claim and the insured is informed."
+          : `The insured confirmed${k === "B" ? ". The draft is now a live claim." : "."}`}
+      </Alert>
+    );
+  if (I.result === "fallback")
+    return (
+      <Alert variant="warning" title="Acko will call you">
+        {I.via === "unreachable" ? "We could not reach the insured. " : ""}
+        Acko will call you on {D(st, "mobile")} to verify the claim manually. Reason noted: {I.reason || "not given"}.
+        {k === "B" ? " The claim stays a draft until then." : ""}
+      </Alert>
+    );
+  if (k !== "B" || !st.fyi) return null;
+  return (
+    <Card variant="primary">
+      <div className="flex flex-col gap-16 p-20">
+        {!I.fbOpen ? (
+          <>
+            <div className="flex flex-col gap-4">
+              <Typography textStyle="label-lg-semibold">Insured unable to verify?</Typography>
+              <Typography textStyle="body-sm-regular" color="secondary">
+                For example, they have no access to their phone, WhatsApp or email. Acko will call you instead and verify the claim manually.
+              </Typography>
+            </div>
+            <Button variant="secondary" fullWidth onClick={() => act.ins((I) => (I.fbOpen = true))}>
+              Insured unable to verify
+            </Button>
+          </>
+        ) : (
+          <>
+            <RadioGroup
+              label="Why can the insured not verify?"
+              variant="card"
+              size="sm"
+              value={I.reason}
+              onChange={(v) => act.ins((I) => (I.reason = v))}
+              options={REASONS.map((r) => ({ value: r, label: r }))}
+            />
+            <Button fullWidth disabled={!I.reason} onClick={() => act.insAct("fbreq")}>
+              Ask Acko to call me
+            </Button>
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function Done() {
+  const { st, act } = useDemo();
+  const k = st.kind!;
+  const p = st.policy!;
+  const I = curIns(st);
+  const msg =
+    k === "A"
+      ? st.fyi
+        ? "Claim is raised and we have informed the insured on app, SMS, WhatsApp and email."
+        : "Claim is raised. We have sent the details to your registered app, SMS, WhatsApp and email."
+      : "We have reached out to the insured on app, SMS, WhatsApp and email to confirm the claim.";
+  const head = { A: "Claim is raised", B: "Waiting for the insured", C: "Report received" }[k];
+  const status: Record<string, [string, "success" | "warning"]> = {
+    A: ["The claim is live and moves to the next step. The insured can deny it, but it does not wait for them.", "success"],
+    B: ["Saved as a draft. It becomes a claim once the insured confirms.", "warning"],
+    C: ["The insured will review these details, edit them if needed and choose the garage.", "warning"],
+  };
+  const settled = I && (I.result === "confirmed" || I.result === "denied");
+  return (
+    <FlowScreen header={false} cta="Start another demo" ctaDisabled={false}>
+      <div className="flex flex-col items-center gap-12 pt-24 text-center">
+        <HeroIcon tone={k === "A" ? "ok" : "amber"} />
+        <Typography textStyle="heading-lg" as="h1" align="center">
+          {head}
+        </Typography>
+        <Typography textStyle="body-md-regular" color="secondary" align="center">
+          {msg}
+        </Typography>
+        <Badge color="purple" size="md">
+          {`Reference ${D(st, "ref")}`}
+        </Badge>
+      </div>
+      <Card variant="primary">
+        <div className="p-20">
+          <KV
+            rows={[
+              ["Vehicle", `${p.make} · ${fmtCar(D(st, "car"))}`],
+              ["Reported by", `${st.j === "g" ? D(st, "reporter") : D(st, "name")}${D(st, "role") ? `, ${D(st, "role")}` : ""}`],
+              ["Car is", `${D(st, "where") === "garage" ? "At the garage" : "With the reporter"}, ${D(st, "loc")}`],
+              ...(k === "C" ? [] : ([["Garage", D(st, "gsel")]] as [string, string][])),
+            ]}
+          />
+        </div>
+      </Card>
+      {!settled && <Alert variant={status[k][1]}>{status[k][0]}</Alert>}
+      <FallbackBlock />
+      <Button variant="secondary" fullWidth iconRight={<ArrowRight aria-hidden="true" />} onClick={act.trackThis}>
+        Track this claim
+      </Button>
+      <Typography textStyle="label-md-regular" color="secondary" align="center">
+        The alert the insured receives is shown in the demo guide next to this screen.
+      </Typography>
+    </FlowScreen>
+  );
+}
+
+/* ---------------- track a claim ---------------- */
+function TrackPhone() {
+  return (
+    <FlowScreen title="Track your claim" sub="Enter the mobile number you used when you raised or followed the claim. We will send a code." cta="Send code">
+      <FieldCard>
+        <MobileField />
+      </FieldCard>
+      <Typography textStyle="label-md-regular" color="secondary">
+        Policyholders can log in to see their claims in full.
+      </Typography>
+    </FlowScreen>
+  );
+}
+
+function TrackList() {
+  const { st, act } = useDemo();
+  const m = D(st, "mobile");
+  const list = claimsFor(st, m);
+  const holder = Object.values(POLICIES).some((p) => p.phones.includes(m));
+  return (
+    <FlowScreen title="Claims you can see" sub={`Linked to ${maskMobile(m)}`} cta="View status">
+      {list.length ? (
+        <FieldCard>
+          <RadioGroup
+            label="Choose a claim"
+            variant="card"
+            value={D(st, "trsel")}
+            onChange={(v) => act.set("trsel", v)}
+            options={list.map((c) => {
+              const v = viewOf(st, c);
+              return { value: c.ref, label: c.veh, description: `${c.ref} · ${ROLE[v.mode]} · ${v.head}` };
+            })}
+          />
+        </FieldCard>
+      ) : holder ? (
+        <Alert variant="info">This is a policy's registered number. Log in to see your claims in full.</Alert>
+      ) : (
+        <Alert variant="warning" title="No claims for this number">
+          Claims you raised, or follow for someone else, show here. Check the number or try the one you used to report.
+        </Alert>
+      )}
+    </FlowScreen>
+  );
+}
+
+function TrackClaim() {
+  const { st, act } = useDemo();
+  const c = curClaim(st)!;
+  const v = viewOf(st, c);
+  const m = v.mode;
+  const showGarage = m === "proxy" || m === "observer" || c.kind === "B";
+  const tone = m === "closed" ? "bad" : m === "waiting" || m === "report" ? "amber" : "ok";
+  return (
+    <FlowScreen>
+      <div className="flex items-center justify-between gap-12">
+        <Typography textStyle="heading-lg" as="h1">
+          Claim status
+        </Typography>
+        <Badge color={m === "proxy" ? "green" : "purple"} size="md">
+          {ROLE[m]}
+        </Badge>
+      </div>
+      <Card variant="primary">
+        <div className="flex flex-col gap-16 p-20">
+          <HeroIcon tone={tone} />
+          <div className="flex flex-col gap-4">
+            <Typography textStyle="heading-sm">{v.head}</Typography>
+            <Typography textStyle="body-sm-regular" color="secondary">
+              {v.sub}
+            </Typography>
+          </div>
+          <Separator />
+          <KV
+            rows={[
+              ["Vehicle", c.veh],
+              ["Claim", c.ref],
+              ["Insured", c.mask],
+              ...(showGarage ? ([["Garage", c.garage || "To be chosen"]] as [string, string][]) : []),
+            ]}
+          />
+          <Separator />
+          <Progress value={v.pct} label="Your claim progress" showLabel={false} size="sm" />
+        </div>
+      </Card>
+      {m !== "closed" && <Alert variant={m === "proxy" ? "success" : "info"}>{roleNote(m, c.insFirst)}</Alert>}
+      {m === "proxy" && (v.stage || 0) <= 1 && (
+        <Card variant="primary">
+          <div className="flex flex-col gap-16 p-20">
+            <Typography textStyle="label-lg-semibold">Schedule car pickup to help us process the claim.</Typography>
+            <div className="grid grid-cols-1 gap-12 sm:grid-cols-2">
+              <Button onClick={() => act.patch({ trPick: true })}>Schedule now</Button>
+              <Button variant="secondary" onClick={() => act.patch({ trPick: true })}>
+                I'll drop it myself
+              </Button>
+            </div>
+            {st.trPick && (
+              <Typography textStyle="label-md-regular" color="secondary">
+                Noted. Pickup and garage steps continue as in the app.
+              </Typography>
+            )}
+          </div>
+        </Card>
+      )}
+      <div className="flex flex-col gap-16">
+        <Typography textStyle="heading-sm" as="h2">
+          Timeline
+        </Typography>
+        <Timeline items={v.items} />
+      </div>
+    </FlowScreen>
+  );
+}
+
+/* ---------------- router ---------------- */
+const SCREENS: Record<State["screen"], () => React.JSX.Element> = {
+  home: Home,
+  entry: Entry,
+  login: Login,
+  ob_details: ObDetails,
+  otp: Otp,
+  car: CarScreen,
+  ob_rel: Relationship,
+  g_gst: GarageId,
+  contacts: Contacts,
+  gnew: NewGarage,
+  inputs: Inputs,
+  tr_phone: TrackPhone,
+  tr_list: TrackList,
+  tr_claim: TrackClaim,
+  done: Done,
+};
+
+export function urlFor(st: State) {
+  const map: Partial<Record<State["screen"], string>> = {
+    home: "acko.com",
+    entry: "acko.com/authn/v1/signin",
+    login: "acko.com/claims",
+    tr_phone: "acko.com/track-claim",
+    tr_list: "acko.com/track-claim",
+    tr_claim: "acko.com/track-claim",
+  };
+  return map[st.screen] ?? (st.j === "g" ? "acko.com/claims/garage" : st.j === "ob" ? "acko.com/claims/file-for-someone-else" : "acko.com");
+}
+
+export function JourneyScreen() {
+  const { st } = useDemo();
+  const S = SCREENS[st.screen];
+  return <S />;
+}

@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* Tokens first: tokens.css defines the values, theme.css maps them to Tailwind
+   (including --spacing: 0.0625rem, so p-16 = 16px). Don't override --spacing. */
+@import "@acko/tokens/tokens.css";
+@import "@acko/tokens/theme.css";
+
+/* One stylesheet per installed @acko component package. */
+@import "@acko/css/accordion.css";
+@import "@acko/css/alert.css";
+@import "@acko/css/avatar.css";
+@import "@acko/css/badge.css";
+@import "@acko/css/breadcrumb.css";
+@import "@acko/css/button.css";
+@import "@acko/css/calendar.css";
+@import "@acko/css/card.css";
+@import "@acko/css/checkbox.css";
+@import "@acko/css/chip.css";
+@import "@acko/css/dialog.css";
+@import "@acko/css/drawer.css";
+@import "@acko/css/dropdown.css";
+@import "@acko/css/form.css";
+@import "@acko/css/input-group.css";
+@import "@acko/css/label.css";
+@import "@acko/css/otp-input.css";
+@import "@acko/css/progress.css";
+@import "@acko/css/radio.css";
+@import "@acko/css/scroll-area.css";
+@import "@acko/css/separator.css";
+@import "@acko/css/skeleton.css";
+@import "@acko/css/slider.css";
+@import "@acko/css/surface.css";
+@import "@acko/css/switch.css";
+@import "@acko/css/text-input.css";
+@import "@acko/css/textarea.css";
+@import "@acko/css/toggle.css";
+@import "@acko/css/typography.css";
+@import "./app.css";
+
+/* Compatibility shim: some @acko/css 4.0.3 stylesheets still reference tokens
+   that @acko/tokens 4.0.3 doesn't define. Without these, Surface backgrounds,
+   Typography's brand/error/success/invert colours, Dialog and Skeleton don't
+   render properly. Mappings follow the official v2 token migration guide where
+   it has one. Remove once @acko/css is fixed.
+   Don't use these old names in your own code; use the new ones. */
+:root,
+[data-theme="light"],
+[data-theme="dark"],
+[data-brand] {
+  --surfaceBasePrimary: var(--surfacePagePrimary);
+  --surfaceBaseSecondary: var(--surfacePageSecondary);
+  --surfaceInverted: var(--surfacePageInverse);
+  --surfaceBrand: var(--surfacePageBrand);
+  --textBrand: var(--textBrandDefault);
+  --textInvert: var(--textInverse);
+  --statusErrorText: var(--textStatusError);
+  --statusSuccessText: var(--textStatusSuccess);
+  --statusErrorBase: var(--surfaceStatusError);
+  --statusSuccessBase: var(--surfaceStatusSuccess);
+  --brandPrimary: var(--brandSelectionDefault);
+  --brandHighlight: var(--brandPrimary400);
+
+  /* Dialog and Skeleton use pre-v2 names that no tokens version defines;
+     mapped by role. */
+  --colorSurfaceOverlay: var(--surfaceOverlayDefault);
+  --colorSurfaceRaised: var(--surfaceCardDefault);
+  --colorSurfaceRaisedHover: var(--surfaceCardHover);
+  --colorTextDefault: var(--textPrimary);
+  --colorTextSecondary: var(--textSecondary);
+  --colorBorderSubtle: var(--borderDefaultSubtle);
+  --colorDisabledBg: var(--surfaceControlDisabled);
+  --colorSurface: var(--surfaceCardDefault);
+  --colorOnPrimary: var(--textBrandOnBrand);
+  --shadowLg: var(--shadowL);
+  --shadowFocusRing: 0 0 0 2px var(--borderFocus);
+}
+
+body {
+  margin: 0;
+  font-family: var(--brandTypefaceFont), system-ui, sans-serif;
+  background: var(--surfacePagePrimary);
+  color: var(--textPrimary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

@@ -1,0 +1,229 @@
+/* App layout for the claim intimation demo. Semantic tokens only; spacing via
+   Tailwind utilities on the 1px scale (see @acko/tokens theme.css). */
+
+@layer components {
+  /* Section container — layout.md */
+  .section-container {
+    @apply w-full px-16 md:px-32 lg:mx-auto lg:max-w-1280 lg:px-40;
+  }
+
+  /* Stage: device + guide. One column on mobile/tablet, two from 1024px. */
+  .stage {
+    @apply grid gap-24 py-24 lg:gap-32 lg:py-40;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .stage {
+      grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    }
+    .stage > aside {
+      max-height: calc(100dvh - 80px);
+      overflow-y: auto;
+      position: sticky;
+      top: 40px;
+      @apply pb-24;
+    }
+  }
+
+  /* Device frame */
+  .device {
+    @apply mx-auto flex w-full max-w-420 flex-col overflow-hidden;
+    height: min(840px, calc(100dvh - 48px));
+    min-height: 640px;
+    background: var(--surfacePagePrimary);
+    border-radius: var(--radius4xl);
+    box-shadow: var(--shadowL);
+    border: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
+  }
+  .device-chrome {
+    @apply flex items-center gap-8 px-16 py-12;
+    background: var(--surfaceCardDefault);
+    border-bottom: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
+    color: var(--textSecondary);
+  }
+  .device-screen {
+    @apply flex-1 overflow-y-auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Sticky primary CTA at the bottom of each flow screen */
+  .cta-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--zSticky, 1100);
+    background: var(--surfacePagePrimary);
+    border-top: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  /* Icon tile used in route and summary cards */
+  .icon-tile {
+    @apply inline-flex size-44 shrink-0 items-center justify-center;
+    border-radius: var(--radiusLg);
+    background: var(--surfaceBrandSubtle);
+    color: var(--iconBrandDefault);
+  }
+
+  /* Result icon on confirmation and status screens */
+  .hero-icon {
+    @apply inline-flex size-56 items-center justify-center;
+    border-radius: var(--radiusFull);
+  }
+  .hero-ok {
+    background: var(--surfaceStatusSuccessSubtle);
+    color: var(--textStatusSuccess);
+  }
+  .hero-amber {
+    background: var(--surfaceStatusWarningSubtle);
+    color: var(--textStatusWarning);
+  }
+  .hero-bad {
+    background: var(--surfaceStatusErrorSubtle);
+    color: var(--textStatusError);
+  }
+
+  /* Label / value list */
+  .kv {
+    @apply m-0 flex flex-col gap-12;
+  }
+  .kv-row {
+    @apply flex flex-col gap-2;
+  }
+  .kv dd,
+  .trace dd {
+    @apply m-0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Decision trace: label column + value column */
+  .trace {
+    @apply m-0 flex flex-col;
+  }
+  .trace-row {
+    @apply grid gap-12 py-8;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    border-bottom: var(--borderHairline, 1px) solid var(--borderDefaultSoft);
+  }
+  .trace-row:last-child {
+    border-bottom: 0;
+  }
+  .tone-ok {
+    color: var(--textStatusSuccess);
+  }
+  .tone-amber {
+    color: var(--textStatusWarning);
+  }
+  .tone-bad {
+    color: var(--textStatusError);
+  }
+  .tone-ok .acko-typography,
+  .tone-amber .acko-typography,
+  .tone-bad .acko-typography {
+    color: inherit;
+  }
+
+  /* Timeline */
+  .timeline {
+    @apply m-0 flex list-none flex-col p-0;
+  }
+  .timeline li {
+    @apply relative flex gap-12 pb-20;
+  }
+  .timeline li:last-child {
+    @apply pb-0;
+  }
+  .timeline li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 24px;
+    bottom: 0;
+    width: 2px;
+    background: var(--borderDefaultSubtle);
+  }
+  .timeline li.tl-done:not(:last-child)::before {
+    background: var(--textStatusSuccess);
+  }
+  .tl-dot {
+    @apply inline-flex size-24 shrink-0 items-center justify-center;
+    border-radius: var(--radiusFull);
+    border: 2px solid var(--borderDefaultMedium);
+    background: var(--surfaceCardDefault);
+  }
+  .tl-done .tl-dot {
+    border-color: var(--textStatusSuccess);
+    background: var(--textStatusSuccess);
+    color: var(--textStaticLight);
+  }
+  .tl-now .tl-dot {
+    border-color: var(--borderBrandDefault);
+    box-shadow: 0 0 0 4px var(--surfaceBrandSubtle);
+  }
+  .tl-now-badge,
+  .tl-now {
+    @apply ml-8 inline-block px-8;
+    border-radius: var(--radiusFull);
+    background: var(--surfaceBrandSubtle);
+    color: var(--textBrandDefault);
+    font-size: var(--fontLabelSmSize, 11px);
+  }
+
+  /* Captcha */
+  .captcha {
+    border-radius: var(--radiusLg);
+    background: var(--surfaceInputDefault);
+    border: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
+  }
+
+  /* Insured's phone mock (WhatsApp / app) */
+  .ins-phone {
+    @apply overflow-hidden;
+    border-radius: var(--radius4xl);
+    border: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
+    background: var(--surfacePageSecondary);
+  }
+  .ins-bar {
+    @apply flex items-center gap-8 px-12 py-12;
+    background: var(--surfaceCardDefault);
+    border-bottom: var(--borderHairline, 1px) solid var(--borderDefaultSubtle);
+  }
+  .ins-bar-wa {
+    background: var(--surfaceAccentGreen);
+    border-bottom: 0;
+  }
+  .ins-avatar {
+    @apply inline-flex size-28 items-center justify-center;
+    border-radius: var(--radiusFull);
+    background: var(--surfaceBrandStrong);
+    color: var(--textBrandOnBrand);
+    font-weight: 600;
+  }
+  .ins-bubble {
+    @apply flex flex-col gap-4 p-12;
+    border-radius: var(--radiusXl);
+    background: var(--surfaceAccentGreenSubtle);
+  }
+  .ins-push {
+    @apply flex gap-8 p-12;
+    border-radius: var(--radiusXl);
+    background: var(--surfaceCardDefault);
+    box-shadow: var(--shadowXs);
+    color: var(--iconBrandDefault);
+  }
+}
+
+button,
+a,
+input,
+select,
+label {
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
