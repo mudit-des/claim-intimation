@@ -1261,22 +1261,30 @@
   .fnol-art {
     mix-blend-mode: multiply;
   }
+  /* The label is a pill that sits across the card's top edge, as in the app. */
   .fnol-up {
-    @apply flex flex-col items-start;
+    @apply relative flex flex-col;
+    padding-top: 12px;
   }
   .fnol-up-tab {
-    margin-left: 8px;
-    padding: 4px 12px;
-    border-radius: 8px 8px 0 0;
-    background: #ebe3fb;
+    @apply absolute z-1 inline-flex items-center;
+    top: 0;
+    left: 16px;
+    height: 24px;
+    padding: 0 12px;
+    border: 1px solid #e2d6fa;
+    border-radius: 999px;
+    background: #efe7fd;
     font-size: 12px;
     font-weight: 500;
     line-height: 16px;
+    letter-spacing: 0.1px;
     color: var(--fnol-purple-dark);
+    white-space: nowrap;
   }
   .fnol-up-card {
     @apply flex w-full flex-col gap-12;
-    padding: 16px;
+    padding: 24px 16px 16px;
     border: 1px solid #e7defa;
     border-radius: 16px;
     background: linear-gradient(180deg, #fff 0%, #f6f1fe 100%);
@@ -1393,6 +1401,142 @@
     font-weight: 500;
     line-height: 24px;
     color: var(--fnol-ink);
+  }
+  /* track claim */
+  .tk-details {
+    gap: 0;
+    padding: 8px 20px;
+  }
+  .tk-part {
+    @apply flex items-start gap-12;
+    padding: 16px 0;
+  }
+  .tk-part + .tk-part {
+    border-top: 1px dashed #dcdce4;
+  }
+  .tk-label {
+    @apply m-0;
+    margin-bottom: 6px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--fnol-grey);
+  }
+  .tk-value {
+    @apply m-0;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+    color: var(--fnol-ink);
+  }
+  .tk-line {
+    @apply m-0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--fnol-ink);
+  }
+  .tk-call {
+    @apply flex size-48 shrink-0 items-center justify-center;
+    border: 1px solid var(--fnol-ink);
+    border-radius: 8px;
+    color: var(--fnol-ink);
+  }
+  .tk-prep {
+    @apply flex items-start gap-12;
+    padding: 20px;
+    border: 1px solid #ddd2f7;
+    border-radius: 16px;
+    background: linear-gradient(160deg, #fff 55%, #f3edfd 100%);
+  }
+  .tk-prep-title {
+    @apply m-0;
+    margin-bottom: 6px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+    color: var(--fnol-ink);
+  }
+  .tk-prep-link {
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--fnol-link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .tk-list,
+  .tk-kids {
+    @apply m-0 flex list-none flex-col p-0;
+  }
+  .tk-kids {
+    margin-left: 32px;
+  }
+  .tk-item {
+    @apply relative;
+  }
+  /* The line down from each dot: green and solid once done, grey and dashed after. */
+  .tk-item:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: 24px;
+    bottom: -4px;
+    border-left: 2px dashed #e4e4ea;
+  }
+  .tk-item-done::before {
+    border-left-style: solid !important;
+    border-color: var(--fnol-green) !important;
+  }
+  .tk-row {
+    @apply relative flex items-start gap-12;
+    padding-bottom: 12px;
+  }
+  .tk-dot {
+    @apply relative z-1 flex size-22 shrink-0 items-center justify-center rounded-full;
+    margin-top: 1px;
+    border: 1.5px solid #dcdce4;
+    background: #fff;
+    color: #fff;
+  }
+  .tk-dot svg {
+    width: 12px;
+    height: 12px;
+  }
+  .tk-done .tk-dot {
+    border-color: var(--fnol-green);
+    background: var(--fnol-green);
+  }
+  .tk-now .tk-dot {
+    border-color: #c8ecd7;
+    background: radial-gradient(circle, var(--fnol-green) 0 4px, #fff 4.5px);
+  }
+  .tk-text {
+    @apply min-w-0 flex-1;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #ececf2;
+  }
+  .tk-title {
+    @apply m-0;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+    color: var(--fnol-ink);
+  }
+  .tk-when {
+    @apply m-0 mt-4;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--fnol-grey);
+  }
+  .tk-here {
+    @apply absolute right-0 top-0 flex items-center gap-4;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: #e8f7ee;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    color: #0a7a40;
   }
   /* Full-width note above the button on the reported screen. */
   .fnol-note-bar {

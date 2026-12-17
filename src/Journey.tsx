@@ -47,10 +47,10 @@ import { RadioGroup } from "@acko/radio";
 import { Drawer } from "@acko/drawer";
 import { Dialog } from "@acko/dialog";
 import { Chip } from "@acko/chip";
-import { Progress } from "@acko/progress";
 import { Separator } from "@acko/separator";
 import {
   AddUser,
+  ArrowLeft,
   ArrowRight,
   ArrowUp,
   Bolt,
@@ -74,6 +74,7 @@ import {
   Location,
   Magnifier,
   Messages,
+  Phone1,
   Profile,
   Refresh,
   SnapHand,
@@ -85,7 +86,7 @@ import {
   TriangleWarning,
   Verify,
 } from "@acko/icons";
-import { ChoiceCard, DemoHint, FieldCard, FlowScreen, Icon, KV, NextSteps, ReporterOnly, Timeline } from "./ui";
+import { ChoiceCard, DemoHint, FieldCard, FlowScreen, Icon, KV, NextSteps, ReporterOnly } from "./ui";
 import { D, LOC_TYPE, LOSS, MIN_TEXT, NET_GARAGES, PLACES, SLOTS, dayLabel, garageOf, isoDay, placeOf, slotDays, slotLabel, type GarageOpt, canContinue, claimsAll, claimsFor, claimsOnCar, curClaim, curIns, isFound, policiesFor, useDemo, viewOf, type State } from "./store";
 import { FAMILY, POLICIES, REASONS, REL, ROLE, fmtCar, idHint, idPh, idRx, maskMobile, reportedBy, roleNote, type IdType } from "./data";
 
@@ -1965,10 +1966,10 @@ function Processing() {
   );
 }
 
-/** The upcoming survey on the reported screen: a tab label over a lilac card, with the survey car. */
-function UpcomingSurvey({ st }: { st: State }) {
+/** The upcoming survey: a tab label over a lilac card, with the survey car. */
+function UpcomingSurvey({ day, time, pickup, note }: { day: string; time: string; pickup: boolean; note?: string }) {
   const [open, setOpen] = useState(true);
-  const pickup = D(st, "pickup") === "yes";
+  const more = pickup || !!note;
   return (
     <div className="fnol-up">
       <span className="fnol-up-tab">Upcoming: Mandatory survey</span>
@@ -1976,24 +1977,29 @@ function UpcomingSurvey({ st }: { st: State }) {
         <div className="flex items-start gap-12">
           <img src={surveyCar} alt="" width={40} height={40} className="shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="fnol-up-day">{dayLabel(D(st, "sdate"))}</p>
-            <p className="fnol-up-time">{slotLabel(D(st, "stime"))}</p>
+            <p className="fnol-up-day">{day}</p>
+            <p className="fnol-up-time">{time}</p>
           </div>
-          {pickup && (
-            <button type="button" className="fnol-up-toggle" aria-expanded={open} aria-label={open ? "Hide pickup details" : "Show pickup details"} onClick={() => setOpen(!open)}>
+          {more && (
+            <button type="button" className="fnol-up-toggle" aria-expanded={open} aria-label={open ? "Hide survey details" : "Show survey details"} onClick={() => setOpen(!open)}>
               <Icon size={24}>
                 <ChevronDown aria-hidden="true" />
               </Icon>
             </button>
           )}
         </div>
-        {pickup && open && (
-          <p className="fnol-up-pick">
-            <Icon size={16}>
-              <Bolt aria-hidden="true" />
-            </Icon>
-            Complimentary pickup included
-          </p>
+        {more && open && (
+          <>
+            {pickup && (
+              <p className="fnol-up-pick">
+                <Icon size={16}>
+                  <Bolt aria-hidden="true" />
+                </Icon>
+                Complimentary pickup included
+              </p>
+            )}
+            {note && <p className="fnol-sub">{note}</p>}
+          </>
         )}
       </div>
     </div>
@@ -2040,7 +2046,7 @@ function Reported() {
         </h1>
         <p className="fnol-sub">We'll review it once the survey is complete</p>
       </div>
-      <UpcomingSurvey st={st} />
+      <UpcomingSurvey day={dayLabel(D(st, "sdate"))} time={slotLabel(D(st, "stime"))} pickup={D(st, "pickup") === "yes"} />
       <section className="flex flex-col gap-16">
         <h2 className="fnol-h2">What happens next?</h2>
         <div className="flex flex-col gap-12">
@@ -2308,98 +2314,194 @@ function TrackList() {
 }
 
 /** Plain-language status for the claim, as the badge above the status title. */
-const STATUS_BADGE = { ok: ["In progress", "purple"], amber: ["Waiting", "orange"], bad: ["Closed", "red"] } as const;
 
 /** Claim status: ACKO StatusCard (badge above title, meta, progress, details), then the timeline. */
+/** Sample survey details from the design, for claims that weren't filed in this session. */
+const TRACK_SAMPLE = {
+  time: "10:00 AM - 12:00 PM",
+  scheduled: "3 PM - 4 PM",
+  addr: ["E-1001, Purva Skywood", "Off village, Silver County Road, Harlur"],
+  garage: ["Aradhana Garage", "08, Embassy meadows, HSR, BLR"],
+  driver: "Rajesh Waghle",
+};
+
+/** The claim timeline from the design: survey steps sit under "External survey". */
+const TRACK_STEPS: { t: string; s: "done" | "now" | "todo"; kids?: string[]; here?: string }[] = [
+  { t: "Claim intimated", s: "done" },
+  { t: "Claim registered", s: "done" },
+  { t: "Documents under review", s: "done" },
+  { t: "Pickup completed", s: "now" },
+  { t: "External survey", s: "todo", kids: ["Survey scheduled", "Survey completed"], here: "Survey completed" },
+  { t: "Repair estimate (Work order)", s: "todo" },
+];
+const TRACK_WHEN = "26-Nov-21, 11:00 AM";
+
+function TrackRow({ t, s, here }: { t: string; s: "done" | "now" | "todo"; here?: boolean }) {
+  return (
+    <div className={`tk-row tk-${s}`}>
+      <span className="tk-dot" aria-hidden="true">
+        {s === "done" && <Tick />}
+      </span>
+      <div className="tk-text">
+        <p className="tk-title">
+          {t}
+          {s === "done" && <span className="sr-only"> (done)</span>}
+          {s === "now" && <span className="sr-only"> (in progress)</span>}
+        </p>
+        <p className="tk-when">{TRACK_WHEN}</p>
+      </div>
+      {here && (
+        <span className="tk-here">
+          <Icon size={16}>
+            <ArrowLeft aria-hidden="true" />
+          </Icon>
+          You're here
+        </span>
+      )}
+    </div>
+  );
+}
+
+function EditPen({ label }: { label: string }) {
+  return (
+    <button type="button" className="fnol-edit shrink-0" aria-label={`Change ${label}`}>
+      <Icon>
+        <Edit aria-hidden="true" />
+      </Icon>
+    </button>
+  );
+}
+
 function TrackClaim() {
   const { st, act } = useDemo();
   const c = curClaim(st)!;
   const v = viewOf(st, c);
   const m = v.mode;
-  const showGarage = m === "proxy" || m === "observer" || m === "owner" || c.kind === "B";
-  const tone = m === "closed" ? "bad" : m === "waiting" || m === "report" || m === "decide" ? "amber" : "ok";
-  const [badge, badgeColor] = STATUS_BADGE[tone];
-  const photo = Object.entries(CAR_PHOTOS).find(([make]) => c.veh.startsWith(make))?.[1];
+  const [info, setInfo] = useState(false);
+  // A claim filed in this session has its own slot, address and garage.
+  const filed = !!D(st, "sdate");
+  const g = garageOf(st);
+  const day = filed ? dayLabel(D(st, "sdate")) : dayLabel(isoDay(1));
+  const time = filed ? slotLabel(D(st, "stime")) : TRACK_SAMPLE.time;
+  const short = (filed ? new Date(`${D(st, "sdate")}T00:00:00`) : new Date(`${isoDay(1)}T00:00:00`)).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const addr = filed ? [D(st, "house"), [...new Set([D(st, "area"), placeOf(st)?.name ?? ""])].filter(Boolean).join(", ")] : TRACK_SAMPLE.addr;
+  const garage = g ? [g.name, g.addr] : TRACK_SAMPLE.garage;
+  const own = m === "owner" || m === "decide" || st.j === "ph";
   return (
-    <FlowScreen title="Claim status" sub={`Claim ${c.ref}`}>
-      <Card variant="primary" className="garage-card">
-        {photo && <img className="car-card-photo" src={photo} alt={c.veh.split(" · ")[0]} />}
-        <div className="flex flex-col gap-16 p-20">
-          <div className="flex flex-col gap-8">
-            <Badge color={badgeColor} size="sm">
-              {badge}
-            </Badge>
-            <div className="flex flex-col gap-4">
-              <Typography textStyle="heading-md" as="h2">
-                {v.head}
-              </Typography>
-              <Typography textStyle="body-md-regular" color="secondary">
-                {v.sub}
-              </Typography>
-            </div>
-          </div>
-          {m !== "closed" && <Progress className="flow-progress" value={v.pct} label="Claim progress" size="sm" />}
-          <Separator />
+    <FlowScreen fnol={{}}>
+      <div className="flex items-center justify-between gap-12">
+        <h1 className="fnol-title !p-0">Claim status</h1>
+        <button type="button" className="fnol-link" aria-expanded={info} aria-controls="claim-info" onClick={() => setInfo(!info)}>
+          Info
+        </button>
+      </div>
+      {info && (
+        <div id="claim-info" className="fnol-gcard">
           <KV
             rows={[
+              ["Claim", c.ref],
               ["Vehicle", c.veh],
-              ["Insured", m === "owner" || m === "decide" || st.j === "ph" ? "You" : c.mask],
-              ...(showGarage ? ([["Garage", c.garage || "To be chosen"]] as [string, string][]) : []),
+              ["Insured", own ? "You" : c.mask],
             ]}
           />
         </div>
-      </Card>
+      )}
+      {m === "closed" && <Alert variant="error">{v.sub}</Alert>}
       {m !== "closed" && <Alert variant={m === "proxy" || m === "owner" ? "success" : "info"}>{roleNote(m, c.insFirst)}</Alert>}
       {m === "decide" && (
-        <Card variant="primary">
-          <div className="flex flex-col gap-16 p-20">
-            <Typography textStyle="heading-md" as="h2">
-              {c.kind === "B" ? "Is this claim right?" : "Check the details and choose where the car is repaired"}
-            </Typography>
-            {c.kind === "C" && <KV rows={[["Garage", "Acko recommended garage, free pickup and drop"]]} />}
-            <div className="grid grid-cols-1 gap-12 sm:grid-cols-2">
-              <Button onClick={() => act.phDecide(c.ref, "confirm")}>{c.kind === "B" ? "Confirm claim" : "Confirm and start claim"}</Button>
-              <Button variant="secondary" onClick={() => act.phDecide(c.ref, "deny")}>
-                This is not right, deny
-              </Button>
-            </div>
+        <section className="fnol-gcard" aria-labelledby="decide-head">
+          <h2 id="decide-head" className="fnol-gname">
+            {c.kind === "B" ? "Is this claim right?" : "Check the details and choose where the car is repaired"}
+          </h2>
+          <div className="grid grid-cols-1 gap-12">
+            <Button onClick={() => act.phDecide(c.ref, "confirm")}>{c.kind === "B" ? "Confirm claim" : "Confirm and start claim"}</Button>
+            <Button variant="secondary" onClick={() => act.phDecide(c.ref, "deny")}>
+              This is not right, deny
+            </Button>
           </div>
-        </Card>
+        </section>
       )}
-      {(m === "proxy" || m === "owner") && (v.stage || 0) <= 1 && (
-        <Card variant="primary">
-          <div className="flex flex-col gap-16 p-20">
-            <div className="flex flex-col gap-4">
-              <Typography textStyle="heading-md" as="h2">
-                Schedule a car pickup
-              </Typography>
-              <Typography textStyle="body-md-regular" color="secondary">
-                We take the car to the garage, so the claim moves faster.
-              </Typography>
-            </div>
-            <div className="grid grid-cols-1 gap-12 sm:grid-cols-2">
-              <Button onClick={() => act.patch({ trPick: true })}>Schedule now</Button>
-              <Button variant="secondary" onClick={() => act.patch({ trPick: true })}>
-                I'll drop it myself
-              </Button>
-            </div>
-            {st.trPick && (
-              <Typography textStyle="body-md-regular" color="secondary">
-                Noted. Pickup and garage steps continue as in the app.
-              </Typography>
-            )}
+      <UpcomingSurvey
+        day={day}
+        time={time}
+        pickup={!filed || D(st, "pickup") === "yes"}
+        note={`Our surveyor will inspect the damage and drop ${own ? "your" : "the"} car at the garage ${own ? "you" : "they"} selected.`}
+      />
+      <section className="fnol-gcard tk-details" aria-label="Survey details">
+        <div className="tk-part">
+          <div className="min-w-0 flex-1">
+            <p className="tk-label">Scheduled on</p>
+            <p className="tk-value">
+              {short}, {filed ? slotLabel(D(st, "stime")) : TRACK_SAMPLE.scheduled}
+            </p>
           </div>
-        </Card>
-      )}
-      <section className="flex flex-col gap-12" aria-labelledby="tl-head">
-        <Typography textStyle="heading-md" as="h2" id="tl-head">
-          Claim timeline
-        </Typography>
-        <Card variant="primary">
-          <div className="p-20">
-            <Timeline items={v.items} />
+          <EditPen label="schedule" />
+        </div>
+        <div className="tk-part">
+          <div className="min-w-0 flex-1">
+            <p className="tk-label">Survey address</p>
+            <p className="tk-value">{addr[0]}</p>
+            <p className="tk-line">{addr[1]}</p>
           </div>
-        </Card>
+          <EditPen label="survey address" />
+        </div>
+        <div className="tk-part">
+          <div className="min-w-0 flex-1">
+            <p className="tk-label">Garage address</p>
+            <p className="tk-value">{garage[0]}</p>
+            <p className="tk-line">{garage[1]}</p>
+            <button type="button" className="fnol-link mt-4 inline-flex items-center gap-4">
+              Open in maps
+              <Icon size={16}>
+                <ArrowRight aria-hidden="true" />
+              </Icon>
+            </button>
+          </div>
+          <EditPen label="garage" />
+        </div>
+        <div className="tk-part items-center">
+          <div className="min-w-0 flex-1">
+            <p className="tk-label">Driver's name</p>
+            <p className="tk-value">{TRACK_SAMPLE.driver}</p>
+          </div>
+          <button type="button" className="tk-call" aria-label={`Call ${TRACK_SAMPLE.driver}`}>
+            <Icon>
+              <Phone1 aria-hidden="true" />
+            </Icon>
+          </button>
+        </div>
+      </section>
+      <section className="tk-prep" aria-labelledby="todo-head">
+        <div className="min-w-0 flex-1">
+          <h2 id="todo-head" className="tk-prep-title">
+            Things to do before the survey
+          </h2>
+          <p className="fnol-sub">Get your vehicle ready for survey before our surveyor arrives.</p>
+          <button type="button" className="tk-prep-link">
+            View checklist
+          </button>
+        </div>
+      </section>
+      <section className="flex flex-col gap-16" aria-labelledby="tl-head">
+        <h2 id="tl-head" className="fnol-h2">
+          Timeline
+        </h2>
+        <ol className="tk-list">
+          {TRACK_STEPS.map((x) => (
+            <li key={x.t} className={`tk-item tk-item-${x.s}`}>
+              <TrackRow t={x.t} s={x.s} />
+              {x.kids && (
+                <ol className="tk-kids">
+                  {x.kids.map((k) => (
+                    <li key={k} className="tk-item tk-item-todo">
+                      <TrackRow t={k} s="todo" here={x.here === k} />
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          ))}
+        </ol>
       </section>
     </FlowScreen>
   );
