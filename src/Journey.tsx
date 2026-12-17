@@ -2290,18 +2290,46 @@ function TrackList() {
   return (
     <FlowScreen title="Claims you can see" sub={`Linked to ${maskMobile(m)}`} cta="View status">
       {list.length ? (
-        <FieldCard>
-          <RadioGroup
-            label="Choose a claim"
-            variant="card"
-            value={D(st, "trsel")}
-            onChange={(v) => act.set("trsel", v)}
-            options={list.map((c) => {
+        <section className="flex flex-col gap-16" aria-labelledby="pick-claim">
+          <Typography textStyle="heading-lg" as="h2" id="pick-claim">
+            Choose a claim
+          </Typography>
+          <div className="flex flex-col gap-16" role="radiogroup" aria-labelledby="pick-claim">
+            {list.map((c) => {
               const v = viewOf(st, c);
-              return { value: c.ref, label: c.veh, description: `${c.ref} · ${ROLE[v.mode]} · ${v.head}` };
+              const [make, plate] = c.veh.split(" · ");
+              const photo = Object.entries(CAR_PHOTOS).find(([k]) => make.startsWith(k))?.[1];
+              const [badge, color] = v.mode === "closed" ? ["Closed", "red"] : v.mode === "waiting" || v.mode === "report" || v.mode === "decide" ? ["Waiting", "orange"] : ["In progress", "purple"];
+              const on = D(st, "trsel") === c.ref;
+              return (
+                <button key={c.ref} type="button" role="radio" aria-checked={on} className="claim-pick" onClick={() => act.set("trsel", c.ref)}>
+                  {photo && <img className="claim-pick-photo" src={photo} alt="" />}
+                  <span className="flex flex-col gap-12 p-16">
+                    <span className="flex min-w-0 flex-col gap-2">
+                      <Typography textStyle="body-lg-medium" as="span">
+                        {make}
+                      </Typography>
+                      <Typography textStyle="body-md-regular" color="secondary" as="span">
+                        {plate}
+                      </Typography>
+                    </span>
+                    <span className="claim-pick-status">
+                      <Badge color={color as "red" | "orange" | "purple"} size="sm">
+                        {badge}
+                      </Badge>
+                      <Typography textStyle="body-md-medium" as="span">
+                        {v.head}
+                      </Typography>
+                    </span>
+                    <Typography textStyle="body-sm-regular" color="secondary" as="span">
+                      {c.ref} · {ROLE[v.mode]} · {c.when}
+                    </Typography>
+                  </span>
+                </button>
+              );
             })}
-          />
-        </FieldCard>
+          </div>
+        </section>
       ) : holder ? (
         <Alert variant="info">This is a policy's registered number. Log in to see your claims in full.</Alert>
       ) : (
@@ -2313,9 +2341,6 @@ function TrackList() {
   );
 }
 
-/** Plain-language status for the claim, as the badge above the status title. */
-
-/** Claim status: ACKO StatusCard (badge above title, meta, progress, details), then the timeline. */
 /** Sample survey details from the design, for claims that weren't filed in this session. */
 const TRACK_SAMPLE = {
   time: "10:00 AM - 12:00 PM",
