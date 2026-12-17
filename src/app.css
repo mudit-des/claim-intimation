@@ -1464,12 +1464,8 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .tk-list,
-  .tk-kids {
+  .tk-list {
     @apply m-0 flex list-none flex-col p-0;
-  }
-  .tk-kids {
-    margin-left: 32px;
   }
   .tk-item {
     @apply relative;

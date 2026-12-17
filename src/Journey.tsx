@@ -2325,13 +2325,14 @@ const TRACK_SAMPLE = {
   driver: "Rajesh Waghle",
 };
 
-/** The claim timeline from the design: survey steps sit under "External survey". */
-const TRACK_STEPS: { t: string; s: "done" | "now" | "todo"; kids?: string[]; here?: string }[] = [
+/** The claim timeline from the design. "You're here" marks the current step. */
+const TRACK_STEPS: { t: string; s: "done" | "now" | "todo" }[] = [
   { t: "Claim intimated", s: "done" },
   { t: "Claim registered", s: "done" },
   { t: "Documents under review", s: "done" },
   { t: "Pickup completed", s: "now" },
-  { t: "External survey", s: "todo", kids: ["Survey scheduled", "Survey completed"], here: "Survey completed" },
+  { t: "Survey scheduled", s: "todo" },
+  { t: "Survey completed", s: "todo" },
   { t: "Repair estimate (Work order)", s: "todo" },
 ];
 const TRACK_WHEN = "26-Nov-21, 11:00 AM";
@@ -2489,16 +2490,7 @@ function TrackClaim() {
         <ol className="tk-list">
           {TRACK_STEPS.map((x) => (
             <li key={x.t} className={`tk-item tk-item-${x.s}`}>
-              <TrackRow t={x.t} s={x.s} />
-              {x.kids && (
-                <ol className="tk-kids">
-                  {x.kids.map((k) => (
-                    <li key={k} className="tk-item tk-item-todo">
-                      <TrackRow t={k} s="todo" here={x.here === k} />
-                    </li>
-                  ))}
-                </ol>
-              )}
+              <TrackRow t={x.t} s={x.s} here={x.s === "now"} />
             </li>
           ))}
         </ol>
