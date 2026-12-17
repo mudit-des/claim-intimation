@@ -88,17 +88,19 @@ export interface GarageOpt {
   name: string;
   area: string;
   addr: string;
-  tag: "ACKO OWNED" | "ACKO CERTIFIED";
+  tag: "ACKO OWNED" | "ACKO PARTNER";
+  /** Distance from the survey address, for the demo. */
+  km: string;
   rating: string;
   note: string;
 }
 export const NET_GARAGES: GarageOpt[] = [
-  { id: "kudlu", name: "ACKO DRIVE Service Centre", area: "Kudlu Gate, Bengaluru", addr: "48/48&C, Garvebhavipalya, near 7th Mile Hosur Rd, Kudlu Gate, Bengaluru, Karnataka 560068", tag: "ACKO OWNED", rating: "4.2", note: "200+ owners of this car recommend it" },
-  { id: "hsr", name: "ACKO DRIVE Service Centre", area: "HSR Layout, Bengaluru", addr: "27th Main Rd, Sector 2, HSR Layout, Bengaluru, Karnataka 560102", tag: "ACKO OWNED", rating: "4.2", note: "150+ owners of this car recommend it" },
-  { id: "aradhana", name: "Aradhana Garage", area: "Whitefield, Bengaluru", addr: "12, ITPL Main Rd, Whitefield, Bengaluru, Karnataka 560066", tag: "ACKO CERTIFIED", rating: "4.5", note: "Experts in Maruti, Kia and Toyota repairs" },
-  { id: "thanisandra", name: "ACKO Drive Service Centre", area: "Thanisandra, Bengaluru", addr: "Thanisandra Main Rd, Bengaluru, Karnataka 560077", tag: "ACKO OWNED", rating: "4.5", note: "Body shop and paint booth on site" },
-  { id: "ganesh", name: "Sri Ganesh Motors", area: "Marathahalli, Bengaluru", addr: "Outer Ring Rd, Marathahalli, Bengaluru, Karnataka 560037", tag: "ACKO CERTIFIED", rating: "4.4", note: "Same-day minor repairs" },
-  { id: "bharath", name: "Bharath Auto Works", area: "Bellandur, Bengaluru", addr: "Sarjapur Rd, Bellandur, Bengaluru, Karnataka 560103", tag: "ACKO CERTIFIED", rating: "4.0", note: "Denting and painting specialists" },
+  { id: "kudlu", km: "5.4", name: "ACKO DRIVE Service Centre", area: "Kudlu Gate, Bengaluru", addr: "48/48&C, Garvebhavipalya, near 7th Mile Hosur Rd, Kudlu Gate, Bengaluru, Karnataka 560068", tag: "ACKO OWNED", rating: "4.2", note: "200+ owners of this car recommend it" },
+  { id: "hsr", km: "6.1", name: "ACKO DRIVE Service Centre", area: "HSR Layout, Bengaluru", addr: "27th Main Rd, Sector 2, HSR Layout, Bengaluru, Karnataka 560102", tag: "ACKO OWNED", rating: "4.2", note: "150+ owners of this car recommend it" },
+  { id: "aradhana", km: "7", name: "Aradhana Garage", area: "Whitefield, Bengaluru", addr: "12, ITPL Main Rd, Whitefield, Bengaluru, Karnataka 560066", tag: "ACKO PARTNER", rating: "4.5", note: "Experts in Maruti, Kia and Toyota repairs" },
+  { id: "thanisandra", km: "9.3", name: "ACKO Drive Service Centre", area: "Thanisandra, Bengaluru", addr: "Thanisandra Main Rd, Bengaluru, Karnataka 560077", tag: "ACKO OWNED", rating: "4.5", note: "Body shop and paint booth on site" },
+  { id: "ganesh", km: "8.2", name: "Sri Ganesh Motors", area: "Marathahalli, Bengaluru", addr: "Outer Ring Rd, Marathahalli, Bengaluru, Karnataka 560037", tag: "ACKO PARTNER", rating: "4.4", note: "Same-day minor repairs" },
+  { id: "bharath", km: "6.8", name: "Bharath Auto Works", area: "Bellandur, Bengaluru", addr: "Sarjapur Rd, Bellandur, Bengaluru, Karnataka 560103", tag: "ACKO PARTNER", rating: "4.0", note: "Denting and painting specialists" },
 ];
 export const garageOf = (s: State) => NET_GARAGES.find((g) => g.id === D(s, "gid"));
 /** Survey days: the next five days, from tomorrow. */
@@ -489,7 +491,8 @@ const next: Partial<Record<ScreenId, (s: State) => void>> = {
       return;
     }
     s.err = null;
-    const p = POLICIES[normCar(D(s, "car"))];
+    // Demo: an unknown number resolves to the Tata Punch policy.
+    const p = POLICIES[normCar(D(s, "car"))] ?? POLICIES.KA05AB1234;
     if (!p) {
       s.d.carResult = "none";
       s.policy = null;
@@ -570,8 +573,10 @@ const next: Partial<Record<ScreenId, (s: State) => void>> = {
     T(s, "Loss type", LOSS[D(s, "loss")]);
     go(s, "how");
   },
-  /** Get started opens the NCB sheet; Report the claim (or Next) moves on. */
+  /** Get started opens the NCB sheet; Report the claim (or Next) moves on.
+      A garage reporting a customer's car skips the NCB notice. */
   how: (s) => {
+    if (s.j === "g") return go(s, "describe");
     if (!s.ncbSheet) return void (s.ncbSheet = true);
     s.ncbSheet = false;
     T(s, "NCB notice", "Shown before reporting");
@@ -620,7 +625,8 @@ const next: Partial<Record<ScreenId, (s: State) => void>> = {
   },
   garage_pick: (s) => go(s, "g_top"),
   g_top: (s) => {
-    s.d.gid = NET_GARAGES[0].id;
+    // Each card has its own button, which sets gid; the Next link takes the first.
+    s.d.gid ||= NET_GARAGES[0].id;
     chooseGarage(s);
   },
   g_more: chooseGarage,
@@ -986,3 +992,7 @@ export function useDemo() {
   if (!v) throw new Error("useDemo must be used inside DemoProvider");
   return v;
 }
+
+// The demo state and its step handlers live in this module, so a hot update
+// would leave the page running the old handlers. Reload the page instead.
+if (import.meta.hot) import.meta.hot.accept(() => window.location.reload());

@@ -1,6 +1,6 @@
 /* The phone-width web journey: entry page, file for someone else, garage
    link and track a claim. One component per screen. */
-import { useContext, useEffect, useRef, useSyncExternalStore } from "react";
+import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AckoHome } from "./AckoHome";
 import lossAccident from "./assets/fnol/loss-accident.svg";
 import lossNonAccident from "./assets/fnol/loss-nonaccident.svg";
@@ -19,7 +19,6 @@ import addrChangeArt from "./assets/fnol/addr-change.png";
 import knowSurvey from "./assets/fnol/know-survey.png";
 import knowGarage from "./assets/fnol/know-garage.png";
 import knowEstimate from "./assets/fnol/know-estimate.png";
-import suppliersImg from "./assets/fnol/garage/suppliers.png";
 import gTop1 from "./assets/fnol/garage/top-1.jpg";
 import gTop2 from "./assets/fnol/garage/top-2.jpg";
 import gTop3 from "./assets/fnol/garage/top-3.jpg";
@@ -28,6 +27,7 @@ import gAltA1 from "./assets/fnol/garage/alt-a1.jpg";
 import gAltA2 from "./assets/fnol/garage/alt-a2.jpg";
 import gAltB1 from "./assets/fnol/garage/alt-b1.jpg";
 import gAltB2 from "./assets/fnol/garage/alt-b2.jpg";
+import tataPunch from "./assets/tata-punch.png";
 import gThumb from "./assets/fnol/garage/thumb.jpg";
 import ben1 from "./assets/fnol/garage/ben-1.png";
 import ben2 from "./assets/fnol/garage/ben-2.png";
@@ -56,6 +56,7 @@ import {
   Car,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   ClipboardCheck,
   Close,
   Edit,
@@ -66,6 +67,7 @@ import {
   Hand,
   Home,
   Identity,
+  Images2,
   Invoice,
   Location,
   Magnifier,
@@ -301,7 +303,7 @@ function PhHome() {
     );
   const first = pols[0][1].holder.split(" ")[0];
   return (
-    <FlowScreen title={`Hi ${first}`} sub="Your cars and the claims on them.">
+    <FlowScreen title={`Hi ${first}`} sub="Your cars and the claims on them." glow={false}>
       <div className="flex flex-col gap-12">
         <Typography textStyle="label-lg-semibold" as="h2">
           Your cars
@@ -434,7 +436,6 @@ function CarScreen() {
     <FlowScreen title="Find the vehicle" sub="Enter the registration number of the car." cta={found ? "Continue" : "Find the car"}>
       <FieldCard>
         <Field k="car" label="Car number" placeholder="KA05AB1234" maxLength={13} fmt={upper} />
-        {!found && <DemoHint>Try KA05AB1234 (active policy) or KA01MX9087 (policy ended). Any other number is not found.</DemoHint>}
         {!found && (
           <div className="flex flex-col gap-12">
             <Typography textStyle="body-md-medium">Type the characters you see</Typography>
@@ -449,15 +450,18 @@ function CarScreen() {
         )}
       </FieldCard>
       {found && p && (
-        <Card variant="primary">
+        <Card variant="primary" className="garage-card">
+          {CAR_PHOTOS[p.make] && <img className="car-card-photo" src={CAR_PHOTOS[p.make]} alt={p.make} />}
           <div className="flex flex-col gap-16 p-20">
             <div className="flex items-start justify-between gap-12">
               <div className="flex items-center gap-12">
-                <span className="icon-tile icon-tile-on">
-                  <Icon>
-                    <Car aria-hidden="true" />
-                  </Icon>
-                </span>
+                {!CAR_PHOTOS[p.make] && (
+                  <span className="icon-tile icon-tile-on">
+                    <Icon>
+                      <Car aria-hidden="true" />
+                    </Icon>
+                  </span>
+                )}
                 <div className="flex flex-col gap-4">
                   <Typography textStyle="label-lg-semibold">{p.make}</Typography>
                   <span className="plate">{fmtCar(D(st, "car"))}</span>
@@ -588,23 +592,28 @@ function GarageId() {
   );
 }
 
+/** Car photos by model, shown on the vehicle card. */
+const CAR_PHOTOS: Record<string, string> = { "Tata Punch": tataPunch };
+
 function Contacts() {
   const { st, act } = useDemo();
   const g = st.garage!;
   const sel = D(st, "contactSel");
   return (
     <FlowScreen title="We found your garage" cta="Send code">
-      <Card variant="primary">
-        <div className="flex items-center gap-12 p-20">
-          <span className="icon-tile">
-            <Icon>
-              <Garage aria-hidden="true" />
-            </Icon>
-          </span>
+      <Card variant="primary" className="garage-card">
+        <img className="garage-card-photo" src={gAltB1} alt={`Workshop at ${g.name}`} />
+        <div className="flex flex-col gap-8 p-16">
+          <Badge color="green" size="sm">
+            {g.tier}
+          </Badge>
           <div className="flex flex-col gap-2">
-            <Typography textStyle="label-lg-semibold">{g.name}</Typography>
-            <Typography textStyle="label-md-regular" color="secondary">
-              {g.area} · {g.tier}
+            <Typography textStyle="body-lg-medium">{g.name}</Typography>
+            <Typography textStyle="body-md-regular" color="secondary" className="flex items-center gap-4">
+              <Icon size={16}>
+                <Location aria-hidden="true" />
+              </Icon>
+              {g.area}
             </Typography>
           </div>
         </div>
@@ -613,6 +622,7 @@ function Contacts() {
         <RadioGroup
           label="Who is reporting this claim?"
           variant="card"
+          className="radio-heading"
           value={sel}
           onChange={(v) => act.set("contactSel", v)}
           options={[
@@ -1437,48 +1447,115 @@ function Benefits({ n = 6 }: { n?: number }) {
 
 const earliest = () => `Earliest slot: ${dayLabel(slotDays()[0]).split(",")[0]}, 9 AM`;
 
+/** What each kind of network garage offers, as in the app's garage cards. */
+const GARAGE_PITCH: Record<GarageOpt["tag"], { lead: ReactNode; points: string[] }> = {
+  "ACKO OWNED": {
+    lead: (
+      <>
+        From <strong>certified technicians to quality repairs,</strong> we've got you covered.
+      </>
+    ),
+    points: ["Live repair tracking", "ACKO repair warranty", "Faster turnaround", "Genuine spare parts", "ACKO certified technicians"],
+  },
+  "ACKO PARTNER": {
+    lead: (
+      <>
+        We <strong>follow up on your repairs with certified experts</strong> to ensure a timely delivery.
+      </>
+    ),
+    points: ["ACKO follows up on your behalf", "Original spare parts", "Timely repairs", "ACKO certified technicians"],
+  },
+};
+
+function TopGarageCard({ g }: { g: GarageOpt }) {
+  const { act } = useDemo();
+  const [open, setOpen] = useState(true);
+  const pitch = GARAGE_PITCH[g.tag];
+  const [p1, p2] = GARAGE_PHOTOS[g.id] ?? [];
+  const listId = `perks-${g.id}`;
+  return (
+    <section className="fnol-gcard" aria-labelledby={`gname-${g.id}`}>
+      <div className="flex flex-wrap gap-8">
+        <GarageTag tag={g.tag} />
+        <span className="fnol-gtag fnol-gtag-rec">RECOMMENDED</span>
+      </div>
+      <div className="flex flex-col gap-4">
+        <h2 id={`gname-${g.id}`} className="fnol-gname">
+          {g.name}
+        </h2>
+        <p className="fnol-sub">
+          {g.area.split(",")[0]} • {g.km} kms away
+        </p>
+        <Rating v={g.rating} />
+      </div>
+      <div className="fnol-gallery">
+        {p1 && <img className="fnol-tile" src={p1} alt={`Workshop at ${g.name}`} loading="lazy" />}
+        {p2 && (
+          <span className="relative block">
+            <img className="fnol-tile" src={p2} alt="" loading="lazy" />
+            <span className="fnol-tile-more" aria-hidden="true">
+              <Icon size={16}>
+                <Images2 />
+              </Icon>
+            </span>
+          </span>
+        )}
+      </div>
+      <p className="fnol-ncb">
+        <strong>Your 25% NCB discount stays intact</strong> when you repair at this garage.
+      </p>
+      <p className="fnol-sub fnol-ink">{pitch.lead}</p>
+      {open && (
+        <ul id={listId} className="fnol-perks">
+          {pitch.points.map((t) => (
+            <li key={t}>
+              <span className="fnol-perk-tick" aria-hidden="true">
+                <Tick />
+              </span>
+              {t}
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" className="fnol-toggle" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+        {open ? "Show less" : "Show more"}
+        <Icon size={16}>{open ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}</Icon>
+      </button>
+      <Button
+        type="button"
+        variant="secondary"
+        fullWidth
+        size="lg"
+        onClick={() => {
+          act.set("gid", g.id);
+          act.cta();
+        }}
+      >
+        Choose this garage
+      </Button>
+    </section>
+  );
+}
+
 function GarageTop() {
   const { st, act } = useDemo();
-  const g = NET_GARAGES[0];
+  const top = [NET_GARAGES[0], NET_GARAGES.find((g) => g.tag === "ACKO PARTNER")!];
   return (
     <FlowScreen
       fnol={{ progress: true }}
-      title="Here is a top-rated garage near you"
-      cta="Choose this garage"
+      title="Here are two top rated garages near you"
       footer={D(st, "pickup") === "yes" ? <p className="fnol-pickup-pill">Free doorstep pick-up. {earliest()}</p> : undefined}
-      below={
-        <button type="button" className="fnol-link" onClick={() => act.go("g_more")}>
-          I want a different garage
-        </button>
-      }
     >
-      <div className="fnol-gcard">
-        <GarageHead g={g} />
-        <GarageGallery id={g.id} />
-      </div>
-      <section className="flex flex-col gap-12">
-        <h2 className="fnol-strong">Exclusive benefits</h2>
-        <Benefits />
-      </section>
-      <section className="flex flex-col gap-12">
-        <h2 className="fnol-strong">Parts suppliers</h2>
-        <img className="fnol-suppliers" src={suppliersImg} alt="Bosch, Hella, MRF, Castrol and Shell" width={320} height={36} />
-      </section>
-      <section className="flex flex-col gap-12">
-        <h2 className="fnol-strong">What our customers say</h2>
-        <figure className="fnol-review">
-          <figcaption className="flex items-center gap-8">
-            <span className="fnol-avatar" aria-hidden="true">
-              RJ
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="fnol-place-name block">Ranjitha Jain, Bengaluru</span>
-              <span className="fnol-place-addr block">Maruti Swift owner</span>
-            </span>
-            <Rating v="4.4" />
-          </figcaption>
-          <blockquote className="fnol-sub m-0">Awesome and fast claim process and I got my car back as good as new.</blockquote>
-        </figure>
+      {top.map((g) => (
+        <TopGarageCard key={g.id} g={g} />
+      ))}
+      <section className="fnol-gcard" aria-labelledby="more-garages">
+        <h2 id="more-garages" className="fnol-gname">
+          Want to see more cashless garages?
+        </h2>
+        <Button type="button" variant="secondary" fullWidth size="lg" onClick={() => act.go("g_list")}>
+          Explore garages
+        </Button>
       </section>
     </FlowScreen>
   );
@@ -2136,6 +2213,10 @@ function TrackList() {
   );
 }
 
+/** Plain-language status for the claim, as the badge above the status title. */
+const STATUS_BADGE = { ok: ["In progress", "purple"], amber: ["Waiting", "orange"], bad: ["Closed", "red"] } as const;
+
+/** Claim status: ACKO StatusCard (badge above title, meta, progress, details), then the timeline. */
 function TrackClaim() {
   const { st, act } = useDemo();
   const c = curClaim(st)!;
@@ -2143,44 +2224,43 @@ function TrackClaim() {
   const m = v.mode;
   const showGarage = m === "proxy" || m === "observer" || m === "owner" || c.kind === "B";
   const tone = m === "closed" ? "bad" : m === "waiting" || m === "report" || m === "decide" ? "amber" : "ok";
+  const [badge, badgeColor] = STATUS_BADGE[tone];
+  const photo = Object.entries(CAR_PHOTOS).find(([make]) => c.veh.startsWith(make))?.[1];
   return (
-    <FlowScreen>
-      <div className="flex items-center justify-between gap-12">
-        <Typography textStyle="heading-lg" as="h1">
-          Claim status
-        </Typography>
-        <Badge color={m === "proxy" || m === "owner" ? "green" : "purple"} size="md">
-          {ROLE[m]}
-        </Badge>
-      </div>
-      <Card variant="primary">
+    <FlowScreen title="Claim status" sub={`Claim ${c.ref}`}>
+      <Card variant="primary" className="garage-card">
+        {photo && <img className="car-card-photo" src={photo} alt={c.veh.split(" · ")[0]} />}
         <div className="flex flex-col gap-16 p-20">
-          <HeroIcon tone={tone} />
-          <div className="flex flex-col gap-4">
-            <Typography textStyle="heading-sm">{v.head}</Typography>
-            <Typography textStyle="body-sm-regular" color="secondary">
-              {v.sub}
-            </Typography>
+          <div className="flex flex-col gap-8">
+            <Badge color={badgeColor} size="sm">
+              {badge}
+            </Badge>
+            <div className="flex flex-col gap-4">
+              <Typography textStyle="heading-md" as="h2">
+                {v.head}
+              </Typography>
+              <Typography textStyle="body-md-regular" color="secondary">
+                {v.sub}
+              </Typography>
+            </div>
           </div>
+          {m !== "closed" && <Progress className="flow-progress" value={v.pct} label="Claim progress" size="sm" />}
           <Separator />
           <KV
             rows={[
               ["Vehicle", c.veh],
-              ["Claim", c.ref],
               ["Insured", m === "owner" || m === "decide" || st.j === "ph" ? "You" : c.mask],
               ...(showGarage ? ([["Garage", c.garage || "To be chosen"]] as [string, string][]) : []),
             ]}
           />
-          <Separator />
-          <Progress value={v.pct} label="Your claim progress" showLabel={false} size="sm" />
         </div>
       </Card>
       {m !== "closed" && <Alert variant={m === "proxy" || m === "owner" ? "success" : "info"}>{roleNote(m, c.insFirst)}</Alert>}
       {m === "decide" && (
         <Card variant="primary">
           <div className="flex flex-col gap-16 p-20">
-            <Typography textStyle="label-lg-semibold">
-              {c.kind === "B" ? "Is this claim right?" : "Check the details and choose where the car is repaired."}
+            <Typography textStyle="heading-md" as="h2">
+              {c.kind === "B" ? "Is this claim right?" : "Check the details and choose where the car is repaired"}
             </Typography>
             {c.kind === "C" && <KV rows={[["Garage", "Acko recommended garage, free pickup and drop"]]} />}
             <div className="grid grid-cols-1 gap-12 sm:grid-cols-2">
@@ -2195,7 +2275,14 @@ function TrackClaim() {
       {(m === "proxy" || m === "owner") && (v.stage || 0) <= 1 && (
         <Card variant="primary">
           <div className="flex flex-col gap-16 p-20">
-            <Typography textStyle="label-lg-semibold">Schedule car pickup to help us process the claim.</Typography>
+            <div className="flex flex-col gap-4">
+              <Typography textStyle="heading-md" as="h2">
+                Schedule a car pickup
+              </Typography>
+              <Typography textStyle="body-md-regular" color="secondary">
+                We take the car to the garage, so the claim moves faster.
+              </Typography>
+            </div>
             <div className="grid grid-cols-1 gap-12 sm:grid-cols-2">
               <Button onClick={() => act.patch({ trPick: true })}>Schedule now</Button>
               <Button variant="secondary" onClick={() => act.patch({ trPick: true })}>
@@ -2203,19 +2290,23 @@ function TrackClaim() {
               </Button>
             </div>
             {st.trPick && (
-              <Typography textStyle="label-md-regular" color="secondary">
+              <Typography textStyle="body-md-regular" color="secondary">
                 Noted. Pickup and garage steps continue as in the app.
               </Typography>
             )}
           </div>
         </Card>
       )}
-      <div className="flex flex-col gap-16">
-        <Typography textStyle="heading-sm" as="h2">
-          Timeline
+      <section className="flex flex-col gap-12" aria-labelledby="tl-head">
+        <Typography textStyle="heading-md" as="h2" id="tl-head">
+          Claim timeline
         </Typography>
-        <Timeline items={v.items} />
-      </div>
+        <Card variant="primary">
+          <div className="p-20">
+            <Timeline items={v.items} />
+          </div>
+        </Card>
+      </section>
     </FlowScreen>
   );
 }

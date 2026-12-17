@@ -904,6 +904,60 @@
   .fnol-gtag-owned {
     background: #0b6b3a;
   }
+  .fnol-gtag-rec {
+    background: #f4765e;
+  }
+  /* Gallery icon on the last photo: more photos inside. */
+  .fnol-tile-more {
+    @apply absolute flex items-center justify-center;
+    right: 8px;
+    bottom: 8px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgb(255 255 255 / 0.9);
+    color: var(--fnol-ink);
+  }
+  .fnol-ncb {
+    @apply m-0;
+    padding: 12px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #e7f8ee, #f6fcf8);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--fnol-ink);
+  }
+  .fnol-ink {
+    color: var(--fnol-ink);
+  }
+  .fnol-perks {
+    @apply m-0 flex list-none flex-col gap-12 p-0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--fnol-ink);
+  }
+  .fnol-perks li {
+    @apply flex items-center gap-12;
+  }
+  .fnol-perk-tick {
+    @apply flex shrink-0 items-center justify-center;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--fnol-grey);
+    border-radius: 999px;
+  }
+  .fnol-perk-tick svg {
+    width: 12px;
+    height: 12px;
+  }
+  .fnol-toggle {
+    @apply inline-flex self-start items-center gap-6;
+    padding: 4px 0;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--fnol-ink);
+  }
   .fnol-rating {
     @apply inline-flex items-center gap-2;
     font-size: 12px;
@@ -1311,15 +1365,10 @@
     background: var(--textStatusSuccess);
     color: var(--textStaticLight);
   }
+  /* Current step in ACKO purple, matching the "In progress" badge and progress bar. */
   .tl-now .tl-dot {
-    border-color: var(--borderBrandDefault);
-    box-shadow: 0 0 0 4px var(--surfaceBrandSubtle);
-  }
-  .tl-now-pill {
-    @apply ml-8 inline-block px-8;
-    border-radius: var(--radiusFull);
-    background: var(--surfaceBrandSubtle);
-    color: var(--textBrandDefault);
+    border-color: var(--borderAccentPurple);
+    box-shadow: 0 0 0 4px var(--badgePurpleFill);
   }
 
   .captcha {
@@ -1475,4 +1524,55 @@ label {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* ACKO card radios: text on the left, the circle on the right. Unlayered to beat radio.css. */
+.acko-radio-card-item {
+  flex-direction: row-reverse;
+  align-items: center;
+}
+.acko-radio-card-item .acko-radio-text {
+  flex: 1;
+}
+
+/* Step progress in the ACKO purple, matching the claim-details bar. */
+.flow-progress .acko-progress-bar {
+  background: linear-gradient(90deg, #451999, #7c47e1);
+}
+
+/* Soft pink and lilac glow at the top of flow screens. */
+.screen-glow {
+  background:
+    radial-gradient(160px 130px at 10% 0, #ffd5f3 0, transparent 100%),
+    radial-gradient(150px 140px at 92% 0, #d9cfff 0, transparent 100%),
+    #fff;
+  background-repeat: no-repeat;
+  background-size: 100% 240px;
+  background-color: #fff;
+}
+
+/* Garage found: photo on top of the card. */
+.garage-card {
+  overflow: hidden;
+}
+.garage-card-photo {
+  display: block;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+}
+.car-card-photo {
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+  background: #e0e0e2; /* the photo's own backdrop */
+}
+
+/* Radio question styled as a page heading (matches ScreenTitle's heading-lg). */
+.radio-heading .acko-radio-group-label {
+  font-size: var(--typefaceSizeXl);
+  line-height: var(--typefaceLineHeightMd);
+  font-weight: var(--typefaceWeightSemibold);
+  letter-spacing: -0.1px;
 }

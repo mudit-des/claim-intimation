@@ -3,6 +3,7 @@
 import { createContext, type ReactNode } from "react";
 import { Typography } from "@acko/typography";
 import { Button } from "@acko/button";
+import { Badge } from "@acko/badge";
 import { Card } from "@acko/card";
 import { Progress } from "@acko/progress";
 import { ArrowLeft, ChevronRight, Headphone, Lock, Tick } from "@acko/icons";
@@ -45,7 +46,7 @@ export function FlowHeader() {
           </Button>
         </div>
       </div>
-      {step && <Progress value={step.n} max={step.total} size="sm" aria-label={`Step ${step.n} of ${step.total}`} />}
+      {step && <Progress className="flow-progress" value={step.n} max={step.total} size="sm" aria-label={`Step ${step.n} of ${step.total}`} />}
     </div>
   );
 }
@@ -184,6 +185,7 @@ export function FlowScreen({
   footer,
   below,
   fnol,
+  glow = true,
 }: {
   title?: ReactNode;
   sub?: ReactNode;
@@ -195,12 +197,14 @@ export function FlowScreen({
   /** Shown under the primary button, e.g. a secondary link. */
   below?: ReactNode;
   fnol?: { progress?: boolean; help?: boolean; back?: boolean };
+  /** Pink and lilac glow at the top. Off for the home screen. */
+  glow?: boolean;
 }) {
   const { st, act } = useDemo();
   const disabled = ctaDisabled ?? !canContinue(st);
   return (
     <form
-      className={`flex min-h-full flex-col ${fnol ? "fnol-screen" : ""}`}
+      className={`flex min-h-full flex-col ${fnol ? "fnol-screen" : glow ? "screen-glow" : ""}`}
       onSubmit={(e) => {
         e.preventDefault();
         if (!disabled) act.cta();
@@ -227,13 +231,9 @@ export function FlowScreen({
   );
 }
 
-/** Form fields live inside a Card, never on the bare page surface. */
+/** Form fields sit straight on the page: the inputs are the only boxes. */
 export function FieldCard({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return (
-    <Card variant="primary">
-      <div className={`flex flex-col gap-20 p-20 ${className}`}>{children}</div>
-    </Card>
-  );
+  return <div className={`flex flex-col gap-20 ${className}`}>{children}</div>;
 }
 
 /** Label / value list used in summary cards. */
@@ -243,12 +243,12 @@ export function KV({ rows }: { rows: [string, ReactNode][] }) {
       {rows.map(([k, v]) => (
         <div key={k} className="kv-row">
           <dt>
-            <Typography textStyle="label-md-regular" color="secondary">
+            <Typography textStyle="body-sm-regular" color="secondary">
               {k}
             </Typography>
           </dt>
           <dd>
-            <Typography textStyle="body-sm-medium">{v}</Typography>
+            <Typography textStyle="body-md-medium">{v}</Typography>
           </dd>
         </div>
       ))}
@@ -269,14 +269,20 @@ export function Timeline({ items }: { items: [string, string, StepState][] }) {
               </span>
             )}
           </span>
-          <div className="flex flex-col gap-2">
-            <Typography textStyle="label-lg-medium" color={s === "todo" ? "secondary" : "primary"}>
+          <div className="flex flex-col gap-4">
+            {s === "now" && (
+              <Badge color="purple" size="sm">
+                In progress
+              </Badge>
+            )}
+            <Typography textStyle="body-md-medium" color={s === "todo" ? "secondary" : "primary"}>
               {a}
-              {s === "now" && <span className="tl-now-pill">In progress</span>}
             </Typography>
-            <Typography textStyle="label-md-regular" color="secondary">
-              {b}
-            </Typography>
+            {b && (
+              <Typography textStyle="body-sm-regular" color="secondary">
+                {b}
+              </Typography>
+            )}
           </div>
         </li>
       ))}

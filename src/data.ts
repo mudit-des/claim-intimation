@@ -364,13 +364,13 @@ function reporterView(c: Claim, I?: Ins): ClaimView {
 }
 
 export const ROLE: Record<Mode, string> = {
-  proxy: "Proxy",
-  observer: "Observer",
-  waiting: "Reporter",
-  report: "Reporter",
-  closed: "Reporter",
-  owner: "Policyholder",
-  decide: "Policyholder",
+  proxy: "You manage this claim",
+  observer: "You follow this claim",
+  waiting: "You reported this claim",
+  report: "You reported this claim",
+  closed: "You reported this claim",
+  owner: "Your policy",
+  decide: "Your policy",
 };
 export const roleNote = (m: Mode, h: string) =>
   ({
@@ -388,7 +388,8 @@ export const normCar = (s: string) =>
   String(s || "")
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "");
-export const carOk = (s: string) => /^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{4}$/.test(normCar(s));
+/** Demo: any registration of 4+ letters or digits is accepted. */
+export const carOk = (s: string) => normCar(s).length >= 4;
 export const fmtCar = (s: string) => {
   const c = normCar(s);
   const m = c.match(/^([A-Z]{2})(\d{1,2})([A-Z]{1,3})(\d{4})$/);

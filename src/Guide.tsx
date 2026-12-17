@@ -35,7 +35,7 @@ const WHY: Partial<Record<State["screen"], string>> = {
   gnew: "An unknown ID is not a dead end. A short form captures the garage so the report can go ahead, and the garage is reviewed afterwards.",
   inputs:
     "Step 5 reuses the app's claim journey. The loss type comes first, as in the app, so the questions that follow fit what happened.",
-  how: "Sets expectations before any details are asked for: the four stages of a claim and what the person will be asked to do. Get started shows the NCB notice before the claim is reported.",
+  how: "Sets expectations before any details are asked for: the four stages of a claim and what the person will be asked to do. Get started shows the NCB notice before the claim is reported, except to a garage: NCB is the owner's concern, not the garage's.",
   describe:
     "One free-text answer instead of a long form. The chips light up as the text covers incident, damage, time and driver, so people write enough for the claim to be reviewed.",
   details:
@@ -233,9 +233,8 @@ function ReviewBlock({ I }: { I: Ins }) {
             Reported by {repLabel}. Correct anything that is wrong, then choose a garage.
           </Typography>
         </div>
-        <Card variant="primary">
-          <div className="flex flex-col gap-16 p-16">
-            <Textarea label="What happened" value={I.etext} onChange={(e) => act.ins((x) => (x.etext = e.target.value))} />
+        <div className="flex flex-col gap-16">
+          <Textarea label="What happened" value={I.etext} onChange={(e) => act.ins((x) => (x.etext = e.target.value))} />
             <TextInput label="Where is the car" value={I.eloc} onChange={(e) => act.ins((x) => (x.eloc = e.target.value))} />
             <RadioGroup
               label="Choose a garage"
@@ -249,8 +248,7 @@ function ReviewBlock({ I }: { I: Ins }) {
                 { value: "mine", label: "A garage I choose" },
               ]}
             />
-          </div>
-        </Card>
+        </div>
         <Button fullWidth onClick={() => act.insAct("confirm")}>
           Confirm and continue
         </Button>
@@ -272,8 +270,7 @@ function ReviewBlock({ I }: { I: Ins }) {
           />
         </div>
       </Card>
-      <Card variant="primary">
-        <div className="flex flex-col gap-16 p-16">
+      <div className="flex flex-col gap-16">
           <RadioGroup
             label={`${opt}Should ${f} make further decisions?`}
             size="sm"
@@ -298,8 +295,7 @@ function ReviewBlock({ I }: { I: Ins }) {
               ))}
             </div>
           </div>
-        </div>
-      </Card>
+      </div>
       {k === "A" ? (
         <div className="flex flex-col gap-8">
           <Button variant="secondary" fullWidth onClick={() => act.insAct("keep")}>
