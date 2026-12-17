@@ -5,6 +5,23 @@ export type Journey = "ob" | "g" | "tr" | "ph";
 export type Kind = "A" | "B" | "C";
 export type Tone = "ok" | "amber" | "bad" | "";
 
+/* Demo dates count from today, so they always sit in the current month. */
+const dayFrom = (days: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d;
+};
+/** "3 Dec" for a day this many days from today (negative is the past). */
+export const shortDay = (days: number) => dayFrom(days).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+/** "3 Dec, 11:00 AM" */
+export const stamp = (days: number, time: string) => `${shortDay(days)}, ${time}`;
+/** "14 Mar 2027", a whole number of months from today. */
+const monthsFrom = (months: number) => {
+  const d = new Date();
+  d.setMonth(d.getMonth() + months);
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+};
+
 export interface Policy {
   make: string;
   status: "active" | "expired";
@@ -34,7 +51,7 @@ export const POLICIES: Record<string, Policy> = {
   KA05AB1234: {
     make: "Tata Punch",
     status: "active",
-    until: "14 Mar 2027",
+    until: monthsFrom(3),
     holder: "Rohan Sharma",
     mask: "Ro••• Sh•••••",
     phones: ["9845012345"],
@@ -43,7 +60,7 @@ export const POLICIES: Record<string, Policy> = {
   KA01MX9087: {
     make: "Hyundai Creta",
     status: "expired",
-    until: "12 Oct 2026",
+    until: monthsFrom(-2),
     holder: "Priya Nair",
     mask: "Pr••• Na••",
     phones: ["9900011122"],
@@ -184,8 +201,8 @@ export const SEEDS: Claim[] = [
     role: "Son or daughter",
     delegate: "yes",
     stage: 2,
-    when: "3 Dec, 11:00 AM",
-    times: ["3 Dec, 11:20 AM", "5 Dec, 2:00 PM"],
+    when: stamp(-14, "11:00 AM"),
+    times: [stamp(-14, "11:20 AM"), stamp(-12, "2:00 PM")],
     garage: "Sri Venkateshwara Motors, Peenya",
   },
   {
@@ -199,8 +216,8 @@ export const SEEDS: Claim[] = [
     role: "Parent",
     delegate: "no",
     stage: 1,
-    when: "6 Dec, 9:40 AM",
-    times: ["6 Dec, 10:05 AM"],
+    when: stamp(-11, "9:40 AM"),
+    times: [stamp(-11, "10:05 AM")],
     garage: "Acko recommended garage",
   },
   {
@@ -212,11 +229,11 @@ export const SEEDS: Claim[] = [
     insFirst: "Rohan",
     mobile: "9900055443",
     role: "Friend or neighbour",
-    when: "6 Dec, 6:15 PM",
+    when: stamp(-11, "6:15 PM"),
     garage: "Acko recommended garage",
   },
-  { car: "KA05AB1234", ref: "RPT-2207781", kind: "C", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9731022334", role: "Other", when: "6 Dec, 8:30 PM" },
-  { car: "KA05AB1234", ref: "RPT-2210045", kind: "C", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9448099001", role: "Garage", when: "7 Dec, 10:10 AM" },
+  { car: "KA05AB1234", ref: "RPT-2207781", kind: "C", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9731022334", role: "Other", when: stamp(-11, "8:30 PM") },
+  { car: "KA05AB1234", ref: "RPT-2210045", kind: "C", veh: VEH, mask: MASK, insFirst: "Rohan", mobile: "9448099001", role: "Garage", when: stamp(-10, "10:10 AM") },
 ];
 
 const MAIN: [string, string][] = [

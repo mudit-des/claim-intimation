@@ -88,7 +88,7 @@ import {
 } from "@acko/icons";
 import { ChoiceCard, DemoHint, FieldCard, FlowScreen, Icon, KV, NextSteps, ReporterOnly } from "./ui";
 import { D, LOC_TYPE, LOSS, MIN_TEXT, NET_GARAGES, PLACES, SLOTS, dayLabel, garageOf, isoDay, placeOf, slotDays, slotLabel, type GarageOpt, canContinue, claimsAll, claimsFor, claimsOnCar, curClaim, curIns, isFound, policiesFor, useDemo, viewOf, type State } from "./store";
-import { FAMILY, POLICIES, REASONS, REL, ROLE, fmtCar, idHint, idPh, idRx, maskMobile, reportedBy, roleNote, type IdType } from "./data";
+import { FAMILY, POLICIES, stamp, REASONS, REL, ROLE, fmtCar, idHint, idPh, idRx, maskMobile, reportedBy, roleNote, type IdType } from "./data";
 
 /** Phone-sized screens get bottom sheets; wider screens get pop-ups. */
 function useMediaQuery(q: string) {
@@ -2319,25 +2319,23 @@ function TrackList() {
 /** Sample survey details from the design, for claims that weren't filed in this session. */
 const TRACK_SAMPLE = {
   time: "10:00 AM - 12:00 PM",
-  scheduled: "3 PM - 4 PM",
   addr: ["E-1001, Purva Skywood", "Off village, Silver County Road, Harlur"],
   garage: ["Aradhana Garage", "08, Embassy meadows, HSR, BLR"],
   driver: "Rajesh Waghle",
 };
 
-/** The claim timeline from the design. "You're here" marks the current step. */
-const TRACK_STEPS: { t: string; s: "done" | "now" | "todo" }[] = [
-  { t: "Claim intimated", s: "done" },
-  { t: "Claim registered", s: "done" },
-  { t: "Documents under review", s: "done" },
-  { t: "Pickup completed", s: "now" },
-  { t: "Survey scheduled", s: "todo" },
-  { t: "Survey completed", s: "todo" },
-  { t: "Repair estimate (Work order)", s: "todo" },
+/** The claim timeline from the design, dated from today. "You're here" marks the current step. */
+const trackSteps = (start: string, filedToday: boolean, surveyDay: string, surveyTime: string, repairBy: string): { t: string; s: "done" | "now" | "todo"; when: string }[] => [
+  { t: "Claim intimated", s: "done", when: start },
+  { t: "Claim registered", s: "done", when: start },
+  { t: "Documents under review", s: "done", when: filedToday ? start : stamp(-1, "4:30 PM") },
+  { t: "Pickup completed", s: "now", when: filedToday ? "Today" : stamp(0, "9:15 AM") },
+  { t: "Survey scheduled", s: "todo", when: `${surveyDay}, ${surveyTime}` },
+  { t: "Survey completed", s: "todo", when: `Expected ${surveyDay}` },
+  { t: "Repair estimate (Work order)", s: "todo", when: `Expected by ${repairBy}` },
 ];
-const TRACK_WHEN = "26-Nov-21, 11:00 AM";
 
-function TrackRow({ t, s, here }: { t: string; s: "done" | "now" | "todo"; here?: boolean }) {
+function TrackRow({ t, s, when, here }: { t: string; s: "done" | "now" | "todo"; when: string; here?: boolean }) {
   return (
     <div className={`tk-row tk-${s}`}>
       <span className="tk-dot" aria-hidden="true">
@@ -2349,7 +2347,7 @@ function TrackRow({ t, s, here }: { t: string; s: "done" | "now" | "todo"; here?
           {s === "done" && <span className="sr-only"> (done)</span>}
           {s === "now" && <span className="sr-only"> (in progress)</span>}
         </p>
-        <p className="tk-when">{TRACK_WHEN}</p>
+        <p className="tk-when">{when}</p>
       </div>
       {here && (
         <span className="tk-here">
@@ -2388,6 +2386,12 @@ function TrackClaim() {
   const addr = filed ? [D(st, "house"), [...new Set([D(st, "area"), placeOf(st)?.name ?? ""])].filter(Boolean).join(", ")] : TRACK_SAMPLE.addr;
   const garage = g ? [g.name, g.addr] : TRACK_SAMPLE.garage;
   const own = m === "owner" || m === "decide" || st.j === "ph";
+  const surveyDate = new Date(`${filed ? D(st, "sdate") : isoDay(1)}T00:00:00`);
+  surveyDate.setDate(surveyDate.getDate() + 2);
+  const repairBy = surveyDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  // A claim filed in this session is stamped "Just now": date it today.
+  const newClaim = !c.when || c.when === "Just now";
+  const nowTime = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   return (
     <FlowScreen fnol={{}}>
       <div className="flex items-center justify-between gap-12">
@@ -2433,7 +2437,7 @@ function TrackClaim() {
           <div className="min-w-0 flex-1">
             <p className="tk-label">Scheduled on</p>
             <p className="tk-value">
-              {short}, {filed ? slotLabel(D(st, "stime")) : TRACK_SAMPLE.scheduled}
+              {short}, {time}
             </p>
           </div>
           <EditPen label="schedule" />
@@ -2488,9 +2492,9 @@ function TrackClaim() {
           Timeline
         </h2>
         <ol className="tk-list">
-          {TRACK_STEPS.map((x) => (
+          {trackSteps(newClaim ? stamp(0, nowTime) : c.when, newClaim, short, time, repairBy).map((x) => (
             <li key={x.t} className={`tk-item tk-item-${x.s}`}>
-              <TrackRow t={x.t} s={x.s} here={x.s === "now"} />
+              <TrackRow t={x.t} s={x.s} when={x.when} here={x.s === "now"} />
             </li>
           ))}
         </ol>
