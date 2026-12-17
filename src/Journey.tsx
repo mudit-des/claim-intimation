@@ -14,6 +14,7 @@ import ncbArt from "./assets/fnol/ncb.svg";
 import mapImg from "./assets/fnol/map.jpg";
 import pickupArt from "./assets/fnol/pickup.png";
 import reportedArt from "./assets/fnol/reported.png";
+import surveyCar from "./assets/fnol/survey-car.png";
 import garagePickArt from "./assets/fnol/garage-pick.png";
 import addrChangeArt from "./assets/fnol/addr-change.png";
 import knowSurvey from "./assets/fnol/know-survey.png";
@@ -52,6 +53,7 @@ import {
   AddUser,
   ArrowRight,
   ArrowUp,
+  Bolt,
   Camera,
   Car,
   ChevronDown,
@@ -79,13 +81,12 @@ import {
   Target,
   Tick,
   Time,
-  Towing,
   Tracking,
   TriangleWarning,
   Verify,
 } from "@acko/icons";
 import { ChoiceCard, DemoHint, FieldCard, FlowScreen, Icon, KV, NextSteps, ReporterOnly, Timeline } from "./ui";
-import { D, LOC_TYPE, MIN_TEXT, NET_GARAGES, PLACES, SLOTS, dayLabel, garageOf, isoDay, placeOf, slotDays, slotLabel, type GarageOpt, canContinue, claimsAll, claimsFor, claimsOnCar, curClaim, curIns, isFound, policiesFor, useDemo, viewOf, type State } from "./store";
+import { D, LOC_TYPE, LOSS, MIN_TEXT, NET_GARAGES, PLACES, SLOTS, dayLabel, garageOf, isoDay, placeOf, slotDays, slotLabel, type GarageOpt, canContinue, claimsAll, claimsFor, claimsOnCar, curClaim, curIns, isFound, policiesFor, useDemo, viewOf, type State } from "./store";
 import { FAMILY, POLICIES, REASONS, REL, ROLE, fmtCar, idHint, idPh, idRx, maskMobile, reportedBy, roleNote, type IdType } from "./data";
 
 /** Phone-sized screens get bottom sheets; wider screens get pop-ups. */
@@ -1791,26 +1792,35 @@ function ReviewNote({ st }: { st: State }) {
   );
 }
 
-function ReviewSection({ title, edit, open = false, children }: { title: string; edit?: () => void; open?: boolean; children: React.ReactNode }) {
+/** A review card: grey header, open by default, holding one or more parts. */
+function ReviewSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <details className="fnol-acc" open={open}>
+    <details className="fnol-acc" open>
       <summary>
         {title}
         <Icon>
           <ChevronDown aria-hidden="true" />
         </Icon>
       </summary>
-      <div className="fnol-acc-body">
-        {edit && (
-          <button type="button" className="fnol-edit fnol-acc-edit" aria-label={`Edit ${title.toLowerCase()}`} onClick={edit}>
-            <Icon>
-              <Edit aria-hidden="true" />
-            </Icon>
-          </button>
-        )}
+      <div className="fnol-acc-body">{children}</div>
+    </details>
+  );
+}
+
+/** One editable block in a review card, with its own pencil. Parts are split by a dashed line. */
+function ReviewPart({ title, edit, label, children }: { title?: string; edit: () => void; label: string; children: React.ReactNode }) {
+  return (
+    <div className="fnol-part">
+      <div className="min-w-0 flex-1">
+        {title && <h3 className="fnol-part-title">{title}</h3>}
         {children}
       </div>
-    </details>
+      <button type="button" className="fnol-edit shrink-0" aria-label={`Edit ${label}`} onClick={edit}>
+        <Icon>
+          <Edit aria-hidden="true" />
+        </Icon>
+      </button>
+    </div>
   );
 }
 
@@ -1827,6 +1837,21 @@ function QA({ rows }: { rows: [string, React.ReactNode][] }) {
   );
 }
 
+/** Long answers show three lines, with "read more". */
+function ReadMore({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <span className={open ? "" : "line-clamp-3"}>{text}</span>
+      {text.length > 120 && (
+        <button type="button" className="fnol-readmore" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "read less" : "read more"}
+        </button>
+      )}
+    </>
+  );
+}
+
 function SlotCard({ st, tag }: { st: State; tag?: string }) {
   return (
     <div className="fnol-slot-card">
@@ -1836,7 +1861,7 @@ function SlotCard({ st, tag }: { st: State; tag?: string }) {
       {D(st, "pickup") === "yes" && (
         <p className="fnol-slot-pick">
           <Icon size={16}>
-            <Towing aria-hidden="true" />
+            <Bolt aria-hidden="true" />
           </Icon>
           Complimentary pickup included
         </p>
@@ -1845,22 +1870,23 @@ function SlotCard({ st, tag }: { st: State; tag?: string }) {
   );
 }
 
+/** 2023-02-12 → 12 Feb 2023 */
+const longDate = (iso: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+
 function ReviewClaim() {
   const { st, act } = useDemo();
   const g = garageOf(st);
   const yn = (k: string) => (D(st, k) === "yes" ? "Yes" : "No");
   return (
-    <FlowScreen
-      fnol={{ progress: true }}
-      title={
-        <>
+    <FlowScreen fnol={{ progress: true }} cta="Report my claim">
+      <div className="flex flex-col items-center gap-12 text-center">
+        <img src={stageReport} alt="" width={72} height={72} />
+        <h1 className="fnol-title">
           Review your <Hl>claim details</Hl>
-        </>
-      }
-      cta="Report my claim"
-    >
+        </h1>
+      </div>
       <section className="flex flex-col gap-8">
-        <h2 className="fnol-doc-sub">Selected survey slot</h2>
+        <h2 className="fnol-strong">Selected survey slot</h2>
         <div className="relative">
           <SlotCard st={st} />
           <button type="button" className="fnol-edit absolute top-16 right-16" aria-label="Change survey slot" onClick={() => act.go("slot")}>
@@ -1871,46 +1897,53 @@ function ReviewClaim() {
           <p className="fnol-slot-note">You'll be notified to reconfirm your availability a few hours before the surveyor arrives.</p>
         </div>
       </section>
-      <div className="flex flex-col gap-12">
+      <div className="flex flex-col gap-16">
         {g && (
-          <ReviewSection title="Garage details" edit={() => act.go("g_list")}>
-            <QA rows={[["Garage address", `${g.name}, ${g.area}`]]} />
+          <ReviewSection title="Garage details">
+            <ReviewPart label="garage" edit={() => act.go("g_list")}>
+              <QA rows={[["Garage address", `${g.name}, ${g.area}`]]} />
+            </ReviewPart>
           </ReviewSection>
         )}
-        <ReviewSection title="Incident summary" edit={() => act.go("describe")} open>
-          <QA rows={[["Tell us what happened", D(st, "text")]]} />
+        <ReviewSection title="Incident summary">
+          <ReviewPart label="what happened" edit={() => act.go("inputs")}>
+            <QA rows={[["Tell us what happened", LOSS[D(st, "loss")] ?? "Damaged in an accident"]]} />
+          </ReviewPart>
+          <ReviewPart title="Accident details" label="accident details" edit={() => act.go("details")}>
+            <QA
+              rows={[
+                ["Did the accident result in any deaths or serious injuries?", yn("injury")],
+                ["When did the damage happen?", longDate(D(st, "date"))],
+                [`Was someone driving ${carWord(st)} when it happened?`, yn("driving")],
+                ["How did it happen?", <ReadMore text={D(st, "text")} />],
+                [`Where is ${carWord(st)} now?`, D(st, "where") === "garage" ? "At the garage" : "With me"],
+                ["Location", placeOf(st)?.name ?? D(st, "loc")],
+                ["Do you want to use our free towing service?", D(st, "drive") === "tow" ? "Yes" : "No"],
+              ]}
+            />
+          </ReviewPart>
+          <ReviewPart title="Documents" label="documents" edit={() => act.go("docs")}>
+            <ul className="fnol-thumbs">
+              {[D(st, "rc"), D(st, "dl")].filter(Boolean).map((f) => (
+                <li key={f}>
+                  <Icon size={16}>
+                    <File aria-hidden="true" />
+                  </Icon>
+                  <span className="truncate">{f}</span>
+                </li>
+              ))}
+            </ul>
+          </ReviewPart>
         </ReviewSection>
-        <ReviewSection title="Accident details" edit={() => act.go("details")}>
-          <QA
-            rows={[
-              ["Did the accident result in any deaths or serious injuries?", yn("injury")],
-              ["When did the damage happen?", D(st, "date").split("-").reverse().join("/")],
-              [`Was someone driving ${carWord(st)} when it happened?`, yn("driving")],
-              [`Where is ${carWord(st)} now?`, D(st, "where") === "garage" ? "At the garage" : "With me"],
-              ["Location", placeOf(st)?.name ?? D(st, "loc")],
-              ["Do you want to use our free towing service?", D(st, "drive") === "tow" ? "Yes" : "No"],
-            ]}
-          />
-        </ReviewSection>
-        <ReviewSection title="Documents" edit={() => act.go("docs")}>
-          <ul className="fnol-thumbs">
-            {[D(st, "rc"), D(st, "dl")].filter(Boolean).map((f) => (
-              <li key={f}>
-                <Icon>
-                  <File aria-hidden="true" />
-                </Icon>
-                <span className="truncate">{f}</span>
-              </li>
-            ))}
-          </ul>
-        </ReviewSection>
-        <ReviewSection title="Your details" edit={() => act.go("loc_addr")}>
-          <QA
-            rows={[
-              ["Survey address", surveyAddr(st)],
-              ["Contact details", `${D(st, "name") || st.policy?.holder || ""}, +91 ${D(st, "mobile")}`],
-            ]}
-          />
+        <ReviewSection title="Your details">
+          <ReviewPart label="your details" edit={() => act.go("loc_addr")}>
+            <QA
+              rows={[
+                ["Survey address", surveyAddr(st)],
+                ["Contact details", `${D(st, "name") || st.policy?.holder || ""}, +91 ${D(st, "mobile")}`],
+              ]}
+            />
+          </ReviewPart>
         </ReviewSection>
       </div>
     </FlowScreen>
@@ -1932,70 +1965,131 @@ function Processing() {
   );
 }
 
+/** The upcoming survey on the reported screen: a tab label over a lilac card, with the survey car. */
+function UpcomingSurvey({ st }: { st: State }) {
+  const [open, setOpen] = useState(true);
+  const pickup = D(st, "pickup") === "yes";
+  return (
+    <div className="fnol-up">
+      <span className="fnol-up-tab">Upcoming: Mandatory survey</span>
+      <div className="fnol-up-card">
+        <div className="flex items-start gap-12">
+          <img src={surveyCar} alt="" width={40} height={40} className="shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="fnol-up-day">{dayLabel(D(st, "sdate"))}</p>
+            <p className="fnol-up-time">{slotLabel(D(st, "stime"))}</p>
+          </div>
+          {pickup && (
+            <button type="button" className="fnol-up-toggle" aria-expanded={open} aria-label={open ? "Hide pickup details" : "Show pickup details"} onClick={() => setOpen(!open)}>
+              <Icon size={24}>
+                <ChevronDown aria-hidden="true" />
+              </Icon>
+            </button>
+          )}
+        </div>
+        {pickup && open && (
+          <p className="fnol-up-pick">
+            <Icon size={16}>
+              <Bolt aria-hidden="true" />
+            </Icon>
+            Complimentary pickup included
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Reported() {
-  const { st, act } = useDemo();
+  const { st } = useDemo();
   const own = st.j === "ph";
+  const [showAll, setShowAll] = useState(true);
   const steps: [string, string, "done" | "now" | "todo"][] = [
     ["You report your claim", "", "done"],
-    ["Surveyor assesses your vehicle damage", "Upcoming", "now"],
-    ["The claims expert reviews all the details you've shared and approves your claim", "", "todo"],
-    [`${own ? "Your" : "The"} car is repaired`, "Typically takes 7-10 days, depending on the garage", "todo"],
+    ["Surveyor assesses your vehicle damage", "In progress", "now"],
+    [`The claims expert reviews all the details you've shared and approves ${own ? "your" : "the"} claim`, "", "todo"],
+    [`${own ? "Your" : "The"} car is repaired`, "Typically takes 7–30 days, depending on the garage you've chosen", "todo"],
     [`We share the cost breakdown and settle ${own ? "your" : "the"} claim`, "Within 2 days of repair completion", "todo"],
-    [`Pick up ${carWord(st)} or get it delivered`, "", "todo"],
+    [`Pick up ${carWord(st)} or get it delivered to you`, "", "todo"],
   ];
-  const know: [string, string, string][] = [
-    [knowSurvey, "Survey is mandatory for claim approval", `We can review the claim only after the surveyor inspects ${carWord(st)}.`],
-    [knowGarage, "Avoid changing garages", "Changing the garage after we inspect the damage can delay the claim process."],
-    [knowEstimate, "Repair estimate breakdown", "Once approved, you'll see the repair cost and out-of-pocket expenses (if any) on the app."],
+  const know: [string, string, string, string?][] = [
+    [knowSurvey, "Survey is mandatory for claim approval", `We can review ${own ? "your" : "the"} claim only after the surveyor inspects ${carWord(st)}.`],
+    [knowGarage, "Avoid changing garages", `Changing the garage after we inspect the damage can delay ${own ? "your" : "the"} claim process.`],
+    [knowEstimate, "Repair estimate breakdown", "Once approved, you'll see the repair cost and out-of-pocket expenses (if any) on the app.", "Learn more about these costs"],
   ];
   return (
     <FlowScreen
-      fnol={{ back: false }}
+      fnol={{}}
       cta="Track my claim"
       ctaDisabled={false}
-      below={
-        <button type="button" className="fnol-link" onClick={act.restart}>
-          Start another demo
-        </button>
+      footer={
+        <p className="fnol-note-bar">
+          <span className="fnol-note-bang" aria-hidden="true">
+            !
+          </span>
+          We'll review {own ? "your" : "the"} claim based on the details and survey photos before making a decision.
+        </p>
       }
-      footer={<ReviewNote st={st} />}
     >
       <div className="flex flex-col items-center gap-8 text-center">
-        <img src={reportedArt} alt="" width={120} height={120} />
+        <img src={reportedArt} alt="" width={120} height={120} className="fnol-art" />
         <h1 className="fnol-garage-title">
-          {own ? "Your" : "The"} claim <Hl>has been reported</Hl> and is under review
+          {own ? "Your" : "The"} claim <Hl>has been reported</Hl>
+          <br />
+          and is under review
         </h1>
-        <p className="fnol-sub">We'll review it once the survey is complete. Reference {D(st, "ref")}</p>
+        <p className="fnol-sub">We'll review it once the survey is complete</p>
       </div>
-      <SlotCard st={st} tag="Upcoming: Mandatory survey" />
-      <section className="flex flex-col gap-12">
-        <h2 className="fnol-strong">What happens next?</h2>
-        <ol className="fnol-next">
-          {steps.map(([t, sub, state]) => (
-            <li key={t} className={`fnol-next-${state}`}>
-              <span className="fnol-next-dot" aria-hidden="true" />
-              <div>
-                {state === "now" && <span className="fnol-next-tag">{sub}</span>}
-                <p className="m-0">{t}</p>
-                {state !== "now" && sub && <p className="fnol-next-sub">{sub}</p>}
-              </div>
-            </li>
-          ))}
-        </ol>
+      <UpcomingSurvey st={st} />
+      <section className="flex flex-col gap-16">
+        <h2 className="fnol-h2">What happens next?</h2>
+        <div className="flex flex-col gap-12">
+          <ol id="next-steps" className="fnol-next">
+            {steps
+              .filter(([, , s]) => showAll || s === "now")
+              .map(([t, sub, state]) => (
+                <li key={t} className={`fnol-next-${state}`}>
+                  <span className="fnol-next-dot" aria-hidden="true">
+                    {state === "done" && <Tick />}
+                  </span>
+                  <div>
+                    {state === "now" && <span className="fnol-next-tag">{sub}</span>}
+                    <p className="m-0">{t}</p>
+                    {state !== "now" && sub && (
+                      <p className="fnol-next-sub">
+                        <Icon size={16}>
+                          <Time aria-hidden="true" />
+                        </Icon>
+                        {sub}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+          </ol>
+          <button type="button" className="fnol-link self-start" aria-expanded={showAll} aria-controls="next-steps" onClick={() => setShowAll(!showAll)}>
+            {showAll ? "Hide timeline" : "Show timeline"}
+          </button>
+        </div>
       </section>
       <section className="flex flex-col gap-16">
-        <h2 className="fnol-strong">What you should know</h2>
-        {know.map(([img, t, d]) => (
-          <div key={t} className="flex gap-12">
-            <img src={img} alt="" width={48} height={48} className="shrink-0" />
-            <div>
-              <p className="fnol-doc-title">{t}</p>
-              <p className="fnol-doc-sub">{d}</p>
-            </div>
-          </div>
-        ))}
+        <h2 className="fnol-h2">What you should know</h2>
+        <ul className="fnol-know">
+          {know.map(([img, t, d, link]) => (
+            <li key={t}>
+              <img src={img} alt="" width={48} height={48} className="fnol-art" />
+              <p className="fnol-know-title">{t}</p>
+              <p className="fnol-sub">{d}</p>
+              {link && (
+                <button type="button" className="fnol-link self-start">
+                  {link}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
       </section>
-      <p className="fnol-chat">
+      <p className="fnol-chat !text-left">
         Still have questions?{" "}
         <button type="button" className="fnol-link">
           Chat with Claim Handler

@@ -1140,7 +1140,10 @@
     color: var(--fnol-purple);
   }
   .fnol-slot-pick {
-    @apply m-0 flex items-center gap-6;
+    @apply m-0 mt-4 flex self-start items-center gap-6;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: #f3f0fd;
     font-size: 12px;
     line-height: 18px;
     color: var(--fnol-purple-dark);
@@ -1156,17 +1159,22 @@
     color: var(--fnol-purple-dark);
   }
   .fnol-acc {
+    overflow: hidden;
     border: 1px solid #e8e8e8;
-    border-radius: 12px;
+    border-radius: 16px;
     background: #fff;
   }
   .fnol-acc summary {
     @apply flex cursor-pointer list-none items-center justify-between;
     padding: 14px 16px;
+    background: #f7f7fa;
     font-size: 14px;
     font-weight: 600;
     line-height: 20px;
     color: var(--fnol-ink);
+  }
+  .fnol-acc[open] summary {
+    border-bottom: 1px solid #ececf2;
   }
   .fnol-acc summary::-webkit-details-marker {
     display: none;
@@ -1178,14 +1186,34 @@
     transform: rotate(180deg);
   }
   .fnol-acc-body {
-    @apply relative;
-    padding: 0 16px 16px;
+    padding: 0 16px;
   }
-  .fnol-acc-edit {
-    @apply absolute right-16 top-0 m-0;
+  /* One editable block; blocks in a card are split by a dashed line. */
+  .fnol-part {
+    @apply flex items-start gap-12;
+    padding: 16px 0;
+  }
+  .fnol-part + .fnol-part {
+    border-top: 1px dashed #dcdce4;
+  }
+  .fnol-part-title {
+    @apply m-0;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--fnol-ink);
+  }
+  .fnol-readmore {
+    @apply block;
+    padding: 2px 0 0;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--fnol-link);
   }
   .fnol-qa {
-    @apply m-0 flex flex-col gap-12 pr-32;
+    @apply m-0 flex flex-col gap-16;
   }
   .fnol-qa dt {
     font-size: 12px;
@@ -1200,7 +1228,7 @@
     color: var(--fnol-ink);
   }
   .fnol-thumbs {
-    @apply m-0 grid list-none grid-cols-2 gap-8 p-0 pr-32;
+    @apply m-0 grid list-none grid-cols-2 gap-8 p-0;
   }
   .fnol-thumbs li {
     @apply flex min-w-0 items-center gap-6;
@@ -1222,50 +1250,167 @@
     }
   }
   /* reported */
+  .fnol-h2 {
+    @apply m-0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 26px;
+    color: var(--fnol-ink);
+  }
+  /* Illustrations come on a white square; multiply drops it on tinted backgrounds. */
+  .fnol-art {
+    mix-blend-mode: multiply;
+  }
+  .fnol-up {
+    @apply flex flex-col items-start;
+  }
+  .fnol-up-tab {
+    margin-left: 8px;
+    padding: 4px 12px;
+    border-radius: 8px 8px 0 0;
+    background: #ebe3fb;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    color: var(--fnol-purple-dark);
+  }
+  .fnol-up-card {
+    @apply flex w-full flex-col gap-12;
+    padding: 16px;
+    border: 1px solid #e7defa;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #fff 0%, #f6f1fe 100%);
+  }
+  .fnol-up-day {
+    @apply m-0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--fnol-ink);
+  }
+  .fnol-up-time {
+    @apply m-0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 22px;
+    color: var(--fnol-purple-dark);
+  }
+  .fnol-up-toggle {
+    @apply shrink-0;
+    color: var(--fnol-grey);
+    transition: transform 200ms ease;
+  }
+  .fnol-up-toggle[aria-expanded="false"] {
+    transform: rotate(180deg);
+  }
+  .fnol-up-pick {
+    @apply m-0 flex items-center gap-6;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    color: var(--fnol-purple-dark);
+  }
+  .fnol-up-pick > span {
+    font-size: 16px;
+    color: var(--fnol-purple);
+  }
   .fnol-next {
     @apply m-0 flex list-none flex-col p-0;
   }
   .fnol-next li {
-    @apply relative flex gap-12 pb-16;
-    font-size: 13px;
-    line-height: 18px;
+    @apply relative flex gap-16;
+    padding: 10px 0;
+    font-size: 14px;
+    line-height: 20px;
     color: var(--fnol-grey);
   }
-  .fnol-next li:not(:last-child)::before {
-    content: "";
-    position: absolute;
-    left: 5px;
-    top: 14px;
-    bottom: 0;
-    border-left: 1px dashed #d8d8e0;
-  }
   .fnol-next-dot {
-    @apply mt-4 size-10 shrink-0 rounded-full;
-    background: #d8d8e0;
+    @apply relative z-1 mt-2 flex size-16 shrink-0 items-center justify-center rounded-full;
+    border: 1px solid #dcdce4;
+    background: #fff;
+    color: #fff;
+  }
+  .fnol-next-dot svg {
+    width: 10px;
+    height: 10px;
   }
   .fnol-next-done .fnol-next-dot {
+    border-color: var(--fnol-green);
     background: var(--fnol-green);
   }
-  .fnol-next-now .fnol-next-dot {
-    background: #f5a623;
-    box-shadow: 0 0 0 4px #fff1d6;
-  }
+  /* The current step: a soft yellow band across the screen. */
   .fnol-next-now {
-    color: var(--fnol-ink);
+    margin: 0 -16px;
+    padding: 12px 16px !important;
+    background: linear-gradient(90deg, #fff8e1, #fffdf5);
+    color: var(--fnol-ink) !important;
     font-weight: 600;
+  }
+  .fnol-next-now .fnol-next-dot {
+    margin-top: 12px;
+    border-color: #f5a623;
+    background: #f5a623;
+    box-shadow: 0 0 0 4px #ffeac2;
   }
   .fnol-next-tag {
-    font-size: 9px;
-    font-weight: 600;
-    line-height: 12px;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 14px;
     color: #d16900;
-    text-transform: uppercase;
   }
   .fnol-next-sub {
-    @apply m-0 mt-2;
+    @apply m-0 mt-4 flex items-start gap-4;
     font-size: 11px;
     line-height: 16px;
+    color: var(--fnol-purple-dark);
+  }
+  .fnol-next-sub > span {
+    margin-top: 0;
+    font-size: 16px; /* the icon's clip box is sized in em */
     color: var(--fnol-purple);
+  }
+  .fnol-know {
+    @apply m-0 flex list-none flex-col p-0;
+  }
+  .fnol-know li {
+    @apply flex flex-col gap-4;
+    padding: 16px 0;
+  }
+  .fnol-know li:first-child {
+    padding-top: 0;
+  }
+  .fnol-know li + li {
+    border-top: 1px solid #ececf2;
+  }
+  .fnol-know li:last-child {
+    border-bottom: 1px solid #ececf2;
+  }
+  .fnol-know li > img {
+    margin-bottom: 8px;
+  }
+  .fnol-know-title {
+    @apply m-0;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+    color: var(--fnol-ink);
+  }
+  /* Full-width note above the button on the reported screen. */
+  .fnol-note-bar {
+    @apply -mx-16 m-0 flex items-start gap-12;
+    margin-top: -12px;
+    padding: 12px 16px;
+    background: #fdf8ec;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--fnol-ink);
+  }
+  .fnol-note-bang {
+    @apply flex size-20 shrink-0 items-center justify-center;
+    border: 1.5px solid var(--fnol-ink);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
   }
   .fnol-prompt-on {
     background: #e8f7ee;
